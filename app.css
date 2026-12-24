@@ -171,8 +171,11 @@ output { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; 
 .xep.dung button { background: var(--la); color: #fff; }
 .xep.sai button { background: var(--do); color: #fff; }
 .giai p { margin-bottom: 6px; }
+.giai > .nut { position: sticky; bottom: calc(env(safe-area-inset-bottom) + 14px); }
 .giai-dau { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
 .giai-dau h2 { margin: 0; }
+.hang-chon.toc-do { display: grid; grid-template-columns: 1fr 1fr 1.5fr; margin: 12px 0; }
+.toc-do button { padding: 6px; }
 .tot { color: var(--la); }
 .chua { color: var(--do); }
 @media (prefers-color-scheme: dark) { .tot { color: #8FE04A; } .chua { color: #FF9DB1; } }
