@@ -146,7 +146,7 @@ function saiTheoChuDe(muc, rnd) {
 export class LamBai {
   constructor(kieu, dsMuc, rnd = Math.random) {
     this.kieu = kieu; this.rnd = rnd;
-    this.hang = kieu === 'dien' || dsMuc[0].tu ? tron(dsMuc, rnd) : [...dsMuc];   // bài ngữ pháp giữ thứ tự soạn
+    this.hang = kieu === 'dien' || dsMuc[0].tu || dsMuc[0].goc ? tron(dsMuc, rnd) : [...dsMuc];   // bài ngữ pháp giữ thứ tự soạn
     this.tong = dsMuc.length;
     this.xong = 0;
     this.sai = new Set();
