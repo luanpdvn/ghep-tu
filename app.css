@@ -281,6 +281,29 @@ a.nut { display: grid; place-items: center; text-decoration: none; }
 .ban-duong.phai { left: calc(100% + 42px); }
 .nhan-vat { width: 100%; height: auto; display: block; stroke: none; }
 .nhan-vat .than { fill: var(--m); } .nhan-vat .ria { fill: var(--d); } .nhan-vat .bong { fill: var(--vach); }
+.moc { width: 100%; margin-top: 18px; display: flex; align-items: center; gap: 12px; color: var(--mo); font-weight: 700; font-size: 15px; }
+.moc::before, .moc::after { content: ""; flex: 1; height: 2px; background: var(--vach); }
+.moc:first-child { margin-top: -34px; }
+.nut-ct { width: 100%; min-height: 48px; margin-bottom: 12px; padding: 8px 14px; display: flex; align-items: center; gap: 10px; text-align: left; font-weight: 700; border-radius: 14px; box-shadow: inset 0 0 0 2px var(--vach), 0 3px 0 var(--vach); }
+.nut-ct span { flex: 1; }
+.nut-ct svg:first-child { color: var(--nhan); }
+
+/* Công thức ngữ pháp */
+.cong-thuc { text-align: left; }
+.cong-thuc > div { padding: 12px 0; border-bottom: 1px solid var(--vach); }
+.cong-thuc dt { font-size: 15px; color: var(--mo); font-weight: 600; }
+.cong-thuc dd { margin: 0; }
+.ct { color: var(--nhan); font-weight: 700; }
+.cong-thuc button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0; text-align: left; }
+.cong-thuc svg { flex: none; width: 20px; height: 20px; color: var(--nhan); }
+dialog .ghi-ct, .ghi-ct { margin: 12px 0 0; font-size: 16px; }
+.ghi-ct.nham strong { color: var(--do); }
+@media (prefers-color-scheme: dark) { .ghi-ct.nham strong { color: #FF9DB1; } }
+.xem-ct { min-height: 44px; padding: 0; color: var(--nhan); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+dialog { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 32px); overflow-y: auto; overscroll-behavior: contain; }
+dialog:has(.hop-ct) { width: min(480px, calc(100% - 24px)); padding-bottom: 0; }
+.hop-ct h2 { outline: 0; }
+.chan-ct { position: sticky; bottom: 0; margin: 14px -22px 0; padding: 2px 22px 18px; background: var(--nen); border-top: 2px solid var(--vach); }
 .chuyen { margin-top: 30px; }
 .the-bai .rong { margin-top: 10px; }
 .the-bai p { margin: 8px 0 14px; }
