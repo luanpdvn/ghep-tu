@@ -1,6 +1,7 @@
 import { TU_CO_SAN, CHU_DE, CHU_DE_RIENG, taoTuRieng, docCSV } from './tu-vung.js';
 import * as H from './hoc.js';
-import { doc, keu, coGiong } from './am-thanh.js';
+import { doc, keuDung, keuSai, keuQuaMan, coGiong } from './am-thanh.js';
+import { banPhao } from './phao-giay.js';
 
 const $ = s => document.querySelector(s);
 const man = $('#man');
@@ -24,8 +25,17 @@ function luu() {
   catch { bao('Không lưu được tiến độ. Hãy giải phóng bộ nhớ máy hoặc tắt chế độ duyệt riêng tư.'); return false; }
 }
 
-const tatCa = () => [...tt.tuRieng, ...TU_CO_SAN];
-const timTu = id => tatCa().find(t => t.id === id);
+// Có 10.000 từ nên danh sách và bảng tra chỉ dựng lại khi từ riêng thay đổi.
+let khoNho = {};
+function khoTu() {
+  if (khoNho.rieng !== tt.tuRieng || khoNho.so !== tt.tuRieng.length) {
+    const ds = [...tt.tuRieng, ...TU_CO_SAN];
+    khoNho = { rieng: tt.tuRieng, so: tt.tuRieng.length, ds, bang: new Map(ds.map(t => [t.id, t])) };
+  }
+  return khoNho;
+}
+const tatCa = () => khoTu().ds;
+const timTu = id => khoTu().bang.get(id);
 const chuDeDS = () => (tt.tuRieng.length ? [CHU_DE_RIENG, ...CHU_DE] : CHU_DE);
 
 /* ---------- Thông báo, hộp hỏi ---------- */
@@ -146,7 +156,7 @@ let chon = null, dangBay = 0;
 const itDong = matchMedia('(prefers-reduced-motion: reduce)');
 
 function batDauChoi(ds, che) {
-  phien = { che, ds, man: new H.ManChoi(ds, tt.caiDat.capHien), luc: Date.now() };
+  phien = { che, ds, man: new H.ManChoi(ds, tt.caiDat.capHien), luc: Date.now(), chuoi: 0, dai: 0 };
   chon = null; dangBay = 0;
   den('choi');
 }
@@ -158,7 +168,7 @@ function oTu(t, phia) {
 function veChoi() {
   const m = phien.man;
   return `
-  <div class="thanh"><button class="tron" data-lam="thoat" aria-label="Thoát màn chơi">${BT.dong}</button><div id="tien">${thanhTien(m.xong, m.tong)}</div></div>
+  <div class="thanh"><button class="tron" data-lam="thoat" aria-label="Thoát màn chơi">${BT.dong}</button><div id="tien">${thanhTien(m.xong, m.tong)}</div><b id="chuoi" hidden></b></div>
   <div class="ban"><div class="cot" id="cot-en">${m.trai.map(t => oTu(t, 'en')).join('')}</div><div class="cot" id="cot-vi">${m.phai.map(t => oTu(t, 'vi')).join('')}</div></div>`;
 }
 const nutCua = (phia, id) => [...document.querySelectorAll(`#cot-${phia} .manh`)].find(b => b.dataset.x === id);
@@ -178,13 +188,26 @@ function cham(b) {
   chon = null;
   a.b.setAttribute('aria-pressed', 'false');
   const kq = phien.man.ghep(a.id, id);
+  phien.chuoi = kq.dung ? phien.chuoi + 1 : 0;
+  phien.dai = Math.max(phien.dai, phien.chuoi);
+  veChuoi();
   if (!kq.dung) return ghepSai(a.b, b);
   H.ghiKetQua(tt, id, !kq.tungSai, phien.che, homNay());
   luu();
   ghepDung(nutCua('en', id), nutCua('vi', id));
 }
+// Từ 3 lần đúng liên tiếp thì hiện số đếm, càng dài tiếng càng cao.
+function veChuoi() {
+  const c = $('#chuoi'), n = phien.chuoi;
+  c.hidden = n < 3;
+  if (n < 3) return;
+  c.textContent = '×' + n;
+  c.setAttribute('aria-label', n + ' lần đúng liên tiếp');
+  c.classList.toggle('lon', n % 5 === 0);
+  c.style.animation = 'none'; void c.offsetWidth; c.style.animation = '';
+}
 function ghepSai(...ds) {
-  if (tt.caiDat.tiengDong) keu('sai');
+  if (tt.caiDat.tiengDong) keuSai();
   for (const b of ds) {
     b.dataset.khoa = 1;
     b.classList.add('sai');
@@ -193,7 +216,7 @@ function ghepSai(...ds) {
 }
 async function ghepDung(en, vi) {
   const p = phien;
-  if (tt.caiDat.tiengDong) keu('dung');
+  if (tt.caiDat.tiengDong) keuDung(p.chuoi);
   $('#tien').innerHTML = thanhTien(p.man.xong, p.man.tong);
   dangBay++;
   const re = en.getBoundingClientRect(), rv = vi.getBoundingClientRect();
@@ -225,8 +248,10 @@ async function ghepDung(en, vi) {
 }
 function hetMan() {
   phien.giay = Math.round((Date.now() - phien.luc) / 1000);
-  if (tt.caiDat.tiengDong) keu('het');
+  const dungHet = !phien.man.sai.size;
+  if (tt.caiDat.tiengDong) keuQuaMan(dungHet);
   den('ket-qua');
+  banPhao(dungHet);
 }
 
 /* ---------- Kết quả ---------- */
@@ -238,7 +263,7 @@ function veKetQua() {
       : che === 'tu-do' ? ['tu-do', 'Chơi màn khác'] : null;
   return `
   <header class="dau"><h1>${sai.length ? 'Xong màn này' : 'Đúng hết!'}</h1>
-    <p>Ghép ${m.tong} cặp trong ${giay >= 60 ? `${Math.floor(giay / 60)} phút ` : ''}${giay % 60} giây, đúng ngay lần đầu ${m.tong - sai.length} từ.</p></header>
+    <p>Ghép ${m.tong} cặp trong ${giay >= 60 ? `${Math.floor(giay / 60)} phút ` : ''}${giay % 60} giây, đúng ngay lần đầu ${m.tong - sai.length} từ.${phien.dai >= 3 ? ` Chuỗi đúng dài nhất: ${phien.dai}.` : ''}</p></header>
   ${sai.length ? `<h2>Từ cần xem lại</h2><ul class="ds">${sai.map(dongTu).join('')}</ul>` : ''}
   ${che === 'moi' ? '<p class="ghi">Các từ này sẽ xuất hiện trong phần ôn tập ngày mai.</p>' : ''}
   <div class="day">
@@ -319,7 +344,7 @@ function veCaiDat() {
     ${chonL('thuTu', 'Thứ tự', [['chu-de', 'Theo chủ đề'], ['tron', 'Trộn lẫn']])}
   </section>
   <section class="khoi"><h2>Âm thanh</h2>
-    ${coGiong ? bat('docTu', 'Đọc từ tiếng Anh khi chạm') : ''}${bat('tiengDong', 'Tiếng báo đúng, sai')}
+    ${coGiong ? bat('docTu', 'Đọc từ tiếng Anh khi chạm') : ''}${bat('tiengDong', 'Âm thanh trò chơi')}
   </section>
   <section class="khoi"><h2>Sao lưu</h2>
     <p>Tiến độ chỉ nằm trong máy này. Xóa app là mất, nên thỉnh thoảng hãy lưu một bản vào Tệp hoặc iCloud.</p>

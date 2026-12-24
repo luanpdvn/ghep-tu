@@ -3,6 +3,10 @@ import t1 from '../du-lieu/tu-1.js';
 import t2 from '../du-lieu/tu-2.js';
 import t3 from '../du-lieu/tu-3.js';
 import t4 from '../du-lieu/tu-4.js';
+import t5 from '../du-lieu/tu-5.js';
+import t6 from '../du-lieu/tu-6.js';
+import t7 from '../du-lieu/tu-7.js';
+import t8 from '../du-lieu/tu-8.js';
 
 export const CHU_DE_RIENG = 'Từ của tôi';
 
@@ -19,7 +23,7 @@ export function docBoTu(vanBan) {
   return kq;
 }
 
-export const TU_CO_SAN = [t1, t2, t3, t4].flatMap(docBoTu);
+export const TU_CO_SAN = [t1, t2, t3, t4, t5, t6, t7, t8].flatMap(docBoTu);
 export const CHU_DE = [...new Set(TU_CO_SAN.map(t => t.chuDe))];
 
 export function taoTuRieng({ en, vi, ipa = '', vd = '', dich = '' }) {
