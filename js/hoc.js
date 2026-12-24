@@ -4,6 +4,7 @@ export const BAC_THUOC = 4;                 // từ bậc này trở lên coi l�
 
 export const GIO_NHAC = [6, 7, 12, 18, 19, 20, 21, 22];   // mỗi giờ có một file trong thư mục nhac/
 
+export const TOC_DO = { cham: ['Chậm', 0.55], vua: ['Vừa', 0.75], thuong: ['Bình thường', 1] };
 export const MAC_DINH = {
   tuMoi: 10,          // số từ mới mỗi ngày
   kieuCap: 'co-dinh', // hoặc 'ngau-nhien'
@@ -16,6 +17,7 @@ export const MAC_DINH = {
   chang: 0,           // chặng đang mở trên đường học
   trinhDo: 0,         // 0 cơ bản, 1 sơ cấp, 2 trung cấp, 3 nâng cao
   nhac: 20,           // giờ nhắc học đã chọn
+  tocDo: 'thuong',    // tốc độ đọc: một khóa của TOC_DO
   docTu: true, tiengDong: true,
 };
 
@@ -178,6 +180,7 @@ export function kiemTraSaoLuu(o) {
     chang: so(c.chang, 0, 9999, d.chang),
     trinhDo: so(c.trinhDo, 0, 3, d.trinhDo),
     nhac: GIO_NHAC.includes(c.nhac) ? c.nhac : d.nhac,
+    tocDo: Object.hasOwn(TOC_DO, c.tocDo) ? c.tocDo : d.tocDo,
     docTu: c.docTu !== false, tiengDong: c.tiengDong !== false,
   };
   for (const [id, p] of Object.entries(o.tienDo)) {

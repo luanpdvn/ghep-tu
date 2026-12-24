@@ -5,7 +5,7 @@ import { themS, giaiThich as giaiThemS } from './dong-tu.js';
 // Nhóm đuôi | động từ | cột 2 | cột 3 | thêm ing | phần sau | nghĩa cả cụm | 1: việc kéo dài được
 // Cột 2, 3, ing để trống nếu theo quy tắc.
 const BANG = `
-o|go|went|gone||to school|đi học|0
+o|go|went|gone||to work|đi làm|0
 o|do|did|done||the housework|làm việc nhà|1
 s|pass||||the park|đi qua công viên|0
 s|kiss||||the baby|hôn em bé|0
@@ -142,7 +142,7 @@ export function taoCau(t, v, cn, loai) {
   const dich = hoa(t.dich[loai].replace(/\bS\b/, () => s).replace(/\bV\b/, () => v.vi));
   const chu = loai === 2 ? `Câu hỏi thì đưa ${tro} lên đầu, động từ phía sau là “${t.phan(v)}”.`
     : loai === 1 ? `Câu phủ định dùng ${phuDinh(tro)}, theo sau là “${t.phan(v)}”.`
-      : t.ma === 'htd' ? (n === 3 ? giaiThemS(v.goc, v.s) : `Chủ ngữ ${cn.en} không phải he, she, it nên giữ nguyên ${v.goc}.`)
+      : t.ma === 'htd' ? (n === 3 ? (v.goc === 'have' ? '' : `Chủ ngữ ${cn.en} là một người nên động từ thêm s hoặc es. `) + giaiThemS(v.goc, v.s) : `Chủ ngữ ${cn.en} không phải he, she, it nên giữ nguyên ${v.goc}.`)
         : t.ma === 'qkd' ? `${hoa(TEN_NHOM.v2(v))}.`
           : `Chủ ngữ ${cn.en} đi với ${tro}, động từ là “${t.phan(v)}”.${/ing$/.test(t.phan(v)) ? ` ${hoa(TEN_NHOM.ing(v))}.` : t.phan(v).endsWith(v.v3) && v.v3 !== v.goc ? ` ${hoa(TEN_NHOM.v2(v))}.` : ''}`;
   return { id: cau, cau, dich, truoc, dapAn, sau, goc: v.goc, en: dapAn, loai, thi: t.ma, ct: t.ct, tenThi: t.ten,

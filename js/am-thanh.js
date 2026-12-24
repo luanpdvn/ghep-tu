@@ -9,13 +9,13 @@ if (coGiong) {
   timGiong();
   speechSynthesis.addEventListener?.('voiceschanged', timGiong);
 }
-export function doc(chu, cham = false) {
+export function doc(chu, tocDo = 1) {
   if (!coGiong) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(chu);
   u.lang = 'en-US';
   if (giong) u.voice = giong;
-  u.rate = cham ? 0.6 : 0.9;
+  u.rate = tocDo;
   speechSynthesis.speak(u);
 }
 
