@@ -288,6 +288,12 @@ a.nut { display: grid; place-items: center; text-decoration: none; }
 .nut-ct span { flex: 1; }
 .nut-ct svg:first-child { color: var(--nhan); }
 
+/* Luyện chia động từ */
+.cap-dt { display: inline-block; margin-right: 14px; }
+.cap-dt b, .bang-dt b { color: var(--nhan); }
+.bang-dt { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; font-size: 18px; }
+.bang-dt li { padding: 9px 0; border-bottom: 1px solid var(--vach); }
+
 /* Công thức ngữ pháp */
 .cong-thuc { text-align: left; }
 .cong-thuc > div { padding: 12px 0; border-bottom: 1px solid var(--vach); }
