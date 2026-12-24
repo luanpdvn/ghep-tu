@@ -71,6 +71,44 @@ export function dsCap(kieu) {
 }
 export const timCap = (kieu, id) => dsCap(kieu).find(c => c.id === id);
 
+/* ---------- Đường học ---------- */
+// Mỗi chặng gồm 50 từ: cứ một bài ghép từ mới lại đến một bài luyện chính các từ đó.
+// Các bài ngữ pháp rải đều trong từng trình độ. Bài trên đường học chính là các cấp ở trên nên dùng chung sao.
+const LUYEN = ['dien', 'dien-cau', 'ghep-cau', 'dien', 'ghep-cau'];
+const TU_MOI_CHANG = 5;      // số bài ghép từ mỗi chặng
+let changNho = null;
+export function dsChang() {
+  if (changNho) return changNho;
+  const ds = [], theoNhom = Map.groupBy ? Map.groupBy(dsCap('ghep'), c => c.nhom) : dsCap('ghep').reduce((m, c) => m.set(c.nhom, [...(m.get(c.nhom) ?? []), c]), new Map());
+  let tu = 0;
+  for (const caps of theoNhom.values()) {
+    for (let i = 0; i < caps.length; i += TU_MOI_CHANG) {
+      const phan = caps.slice(i, i + TU_MOI_CHANG), so = phan.reduce((s, c) => s + c.muc.length, 0);
+      const goc = caps.length <= TU_MOI_CHANG;
+      ds.push({
+        ten: goc ? phan[0].nhom : `Từ thông dụng ${tu + 1}–${tu + so}`, trinhDo: phan[0].trinhDo,
+        bai: phan.flatMap((c, k) => {
+          const kieu = timCap(LUYEN[k], c.id) ? LUYEN[k] : 'dien';
+          return [{ kieu: 'ghep', cap: c }, { kieu, cap: timCap(kieu, c.id) }];
+        }),
+      });
+      tu += so;
+    }
+  }
+  TRINH_DO.forEach((_, t) => {
+    const chang = ds.filter(c => c.trinhDo === t), bai = BAI.filter(b => b.trinhDo === t);
+    bai.forEach((b, j) => {
+      const c = chang[Math.floor(j * chang.length / bai.length)], id = `bai/${b.ten}`;
+      c.bai.splice(4, 0, { kieu: 'dien-cau', cap: timCap('dien-cau', id) });
+      c.bai.push({ kieu: 'ghep-cau', cap: timCap('ghep-cau', id) });
+    });
+  });
+  ds.forEach((c, i) => { c.i = i; });
+  return (changNho = ds);
+}
+export const saoBai = (tt, b) => saoCua(tt, b.kieu, b.cap.id);
+export const daQuaChang = (tt, c) => c.bai.filter(b => saoBai(tt, b)).length;
+
 /* ---------- Sao và tiến độ từng cấp ---------- */
 export const tinhSao = (soSai, tong) => (soSai === 0 ? 3 : soSai <= tong * .3 ? 2 : 1);
 export const saoCua = (tt, kieu, id) => tt.cap[`${kieu}:${id}`] ?? 0;

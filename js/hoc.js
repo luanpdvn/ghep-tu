@@ -11,6 +11,7 @@ export const MAC_DINH = {
   tatChuDe: [],       // chủ đề không học
   nguon: 'tat-ca',    // chơi tự do lấy từ: 'tat-ca' hoặc 'da-hoc'
   kieu: 'ghep',       // kiểu chơi đang chọn ở trang cấp độ
+  chang: 0,           // chặng đang mở trên đường học
   trinhDo: 0,         // 0 cơ bản, 1 sơ cấp, 2 trung cấp, 3 nâng cao
   docTu: true, tiengDong: true,
 };
@@ -171,6 +172,7 @@ export function kiemTraSaoLuu(o) {
     tatChuDe: Array.isArray(c.tatChuDe) ? c.tatChuDe.filter(x => typeof x === 'string') : [],
     nguon: c.nguon === 'da-hoc' ? 'da-hoc' : 'tat-ca',
     kieu: ['ghep', 'dien', 'dien-cau', 'ghep-cau'].includes(c.kieu) ? c.kieu : d.kieu,
+    chang: so(c.chang, 0, 9999, d.chang),
     trinhDo: so(c.trinhDo, 0, 3, d.trinhDo),
     docTu: c.docTu !== false, tiengDong: c.tiengDong !== false,
   };
