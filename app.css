@@ -79,6 +79,12 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .tien i { display: block; height: 100%; background: var(--la); border-radius: 6px; }
 output { font-variant-numeric: tabular-nums; font-weight: 700; font-size: 15px; min-width: 46px; text-align: right; }
 
+#chuoi { flex: none; min-width: 44px; padding: 4px 10px; border-radius: 14px; background: var(--nang); color: #14213D; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; animation: nay .3s ease-out; }
+#chuoi.lon { animation: nay-lon .55s ease-out; }
+@keyframes nay { from { transform: scale(.6); } 60% { transform: scale(1.18); } }
+@keyframes nay-lon { from { transform: scale(.6); } 40% { transform: scale(1.7) rotate(-8deg); } 70% { transform: scale(.95) rotate(4deg); } }
+#phao { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 8; }
+
 .the { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 20px; }
 .manh-doc { position: relative; width: 100%; text-align: center; padding: 34px 20px; }
 .manh-doc strong { display: block; font-weight: 800; line-height: 1.2; overflow-wrap: anywhere; }

@@ -1,10 +1,11 @@
 // Lưu toàn bộ app vào máy để chạy không cần mạng.
 // Mỗi lần sửa app và đưa lên lại, tăng số phiên bản này để iPhone nhận bản mới.
-const BAN = 'ghep-tu-1';
+const BAN = 'ghep-tu-2';
 const FILE = [
   './index.html', './app.css', './manifest.webmanifest',
-  './js/app.js', './js/hoc.js', './js/tu-vung.js', './js/am-thanh.js',
+  './js/app.js', './js/hoc.js', './js/tu-vung.js', './js/am-thanh.js', './js/phao-giay.js',
   './du-lieu/tu-1.js', './du-lieu/tu-2.js', './du-lieu/tu-3.js', './du-lieu/tu-4.js',
+  './du-lieu/tu-5.js', './du-lieu/tu-6.js', './du-lieu/tu-7.js', './du-lieu/tu-8.js',
   './anh/icon-180.png', './anh/icon-192.png', './anh/icon-512.png',
 ];
 
