@@ -4,14 +4,14 @@ import * as C from './cap-do.js';
 import { CONG_THUC, NHOM_CONG_THUC, timCongThuc } from './ngu-phap.js';
 import { BAI_DONG_TU, TEN_CONG_THUC, moBaiDongTu } from './dong-tu.js';
 import { THI, TRON, CAP_LUYEN, taoBaiLuyen, maSao } from './luyen-thi.js';
-import { doc as docGiong, ngungDoc, docSau, keuCham, keuDung, keuSai, nhacChucMung, ngungNhac, coGiong } from './am-thanh.js';
+import { doc as docGiong, ngungDoc, docSau, keuCham, keuDung, keuSai, nhacChucMung, ngungNhac, giuLoa, loaChay, coGiong } from './am-thanh.js';
 import { banPhao } from './phao-giay.js';
 
 const $ = s => document.querySelector(s);
 const man = $('#man');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KHOA = 'ghep-tu';
-const BAN = 13;   // luôn bằng số trong sw.js
+const BAN = 14;   // luôn bằng số trong sw.js
 const homNay = () => H.ngayChuoi();
 
 /* ---------- Lưu trên máy ---------- */
@@ -629,6 +629,8 @@ function veCaiDat() {
   </section>
   <section class="khoi"><h2>Âm thanh</h2>
     ${coGiong ? bat('docTu', 'Đọc từ tiếng Anh khi chạm') + chonL('tocDo', 'Tốc độ đọc', Object.entries(H.TOC_DO).map(([k, [ten]]) => [k, ten])) : ''}${bat('tiengDong', 'Âm thanh trò chơi')}
+    <p>Nghe thử</p>
+    <div class="hang-chon"><button data-lam="nghe-thu" data-x="dung">Chọn đúng</button><button data-lam="nghe-thu" data-x="sai">Chọn sai</button><button data-lam="nghe-thu" data-x="man">Qua màn</button></div>
   </section>
   <section class="khoi"><h2>Sao lưu</h2>
     <p>Tiến độ chỉ nằm trong máy này. Xóa app là mất, nên thỉnh thoảng hãy lưu một bản vào Tệp hoặc iCloud.</p>
@@ -805,9 +807,15 @@ const LAM = {
   'sao-luu': saoLuu,
   'khoi-phuc': () => chonFile(khoiPhuc),
   'cap-nhat': capNhat,
+  'nghe-thu': x => {
+    ngungNhac();
+    ({ dung: () => keuDung(3), sai: keuSai, man: () => { nhacChucMung(true); banPhao(true); } })[x]();
+    setTimeout(() => bao(loaChay() ? 'Máy đang phát tiếng. Nếu không nghe thấy, hãy tăng âm lượng hoặc ngắt tai nghe.' : 'iPhone đang chặn tiếng. Hãy đóng hẳn app rồi mở lại.'), 500);
+  },
 };
 $('#hoi').addEventListener('click', e => { if (e.target.id === 'hoi') e.target.close(); });   // chạm ra ngoài để đóng
 document.addEventListener('click', e => {
+  if (tt.caiDat.tiengDong) giuLoa();
   const b = e.target.closest('[data-lam]');
   if (b && !b.disabled) LAM[b.dataset.lam](b.dataset.x, b);
 });

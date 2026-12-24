@@ -12,7 +12,7 @@ if (coGiong) {
 }
 let dangDoc = [];   // giữ lại để máy không dọn mất câu còn đang chờ đọc
 let hen;
-export const ngungDoc = () => { clearTimeout(hen); if (coGiong) speechSynthesis.cancel(); };
+export const ngungDoc = () => { clearTimeout(hen); if (coGiong && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel(); };
 // Chờ tiếng báo sai kêu xong rồi mới đọc
 export const docSau = (f, ms) => { ngungDoc(); hen = setTimeout(f, ms); };
 // tungTu: mỗi từ là một lượt đọc riêng nên giữa hai từ có quãng nghỉ.
@@ -31,8 +31,26 @@ export function doc(chu, tocDo = 1, tungTu = false) {
 
 /* ---------- Tiếng trong trò chơi, tự tạo nên không cần file nhạc ---------- */
 let ctx, ra, vang, dich;   // dich: nơi các nốt đang được nối vào
+let lucMo = 0, moc = null;
+// iPhone hay treo bộ phát tiếng sau khi app chạy nền hoặc có cuộc gọi: đồng hồ của nó đứng yên dù vẫn báo đang chạy.
+function biTreo() {
+  const nay = performance.now();
+  if (nay - lucMo < 1000) return false;
+  if (ctx.state !== 'running') return true;
+  const cu = moc;
+  if (!cu || nay - cu.luc > 300) moc = { luc: nay, gio: ctx.currentTime };
+  return !!cu && nay - cu.luc > 300 && ctx.currentTime === cu.gio;
+}
 function moLoa() {
+  // Chỉ mở lại được khi người dùng vừa chạm màn hình
+  if (ctx && navigator.userActivation?.isActive !== false && biTreo()) {
+    ctx.close().catch(() => {});
+    ctx = nhac = moc = null;
+  }
   if (!ctx) {
+    // Để tiếng vẫn phát khi iPhone đang gạt im lặng (iOS 16.4 trở lên)
+    if (navigator.audioSession) try { navigator.audioSession.type = 'playback'; } catch { /* máy không cho đổi */ }
+    lucMo = performance.now();
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     ra = ctx.createDynamicsCompressor();
     ra.connect(ctx.destination);
@@ -43,7 +61,7 @@ function moLoa() {
     tre.delayTime.value = .13; lap.gain.value = .3;
     vang.connect(tre); tre.connect(lap).connect(tre); tre.connect(ra);
   }
-  if (ctx.state !== 'running') ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx.currentTime + .01;
 }
 const hz = not => 440 * 2 ** ((not - 69) / 12);   // số nốt MIDI sang tần số
@@ -75,6 +93,9 @@ function xao(t, dai, to, tan) {
   s.connect(l).connect(g).connect(dich);
   s.start(t);
 }
+// Gọi ở mỗi lần chạm để loa luôn sẵn sàng, kể cả khi tiếng phát sau đó một chút.
+export const giuLoa = () => { try { moLoa(); } catch { /* không có loa */ } };
+export const loaChay = () => ctx?.state === 'running' && ctx.currentTime > 0;
 const anToan = f => (...a) => { try { f(moLoa(), ...a); } catch { /* máy không cho phát tiếng thì bỏ qua */ } };
 
 // Đặt một chữ hoặc một từ xuống
@@ -93,12 +114,12 @@ export const keuDung = anToan((t, chuoi = 1) => {
 // Sai: còi báo trầm kiểu game show, "è" ngắn rồi "èèè" dài. Hai sóng lệch nhau một chút tạo tiếng rè.
 function coi(t, dai) {
   const g = ctx.createGain(), l = ctx.createBiquadFilter();
-  l.type = 'lowpass'; l.frequency.value = 1700;       // bớt chói
+  l.type = 'lowpass'; l.frequency.value = 3200;       // bớt chói
   g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(.085, t + .012);
-  g.gain.setValueAtTime(.085, t + dai - .05);
+  g.gain.linearRampToValueAtTime(.16, t + .012);
+  g.gain.setValueAtTime(.16, t + dai - .05);
   g.gain.linearRampToValueAtTime(0, t + dai);
-  for (const [tan, dang] of [[139, 'sawtooth'], [147, 'sawtooth'], [70, 'square']]) {
+  for (const [tan, dang] of [[185, 'sawtooth'], [196, 'sawtooth'], [93, 'square']]) {
     const o = ctx.createOscillator();
     o.type = dang; o.frequency.value = tan;
     o.connect(l); o.start(t); o.stop(t + dai + .02);
@@ -126,10 +147,11 @@ export function ngungNhac() {
 export const nhacChucMung = anToan((t, dungHet = false) => {
   ngungNhac();
   nhac = dich = ctx.createGain();
+  nhac.gain.value = 1.5;
   nhac.connect(ra); nhac.connect(vang);
   try {
     const k = { vong: false };
-    const ken = (luc, n, dai, to = .15) => { not(luc, hz(n), { ...k, dai, to, dang: 'triangle' }); not(luc, hz(n) * 1.004, { ...k, dai, to: to * .3, dang: 'sawtooth' }); not(luc, hz(n + 12), { ...k, dai: dai * .6, to: to * .3 }); };
+    const ken = (luc, n, dai, to = .15) => { not(luc, hz(n), { ...k, dai, to, dang: 'triangle' }); not(luc, hz(n) * 1.004, { ...k, dai, to: to * .6, dang: 'sawtooth' }); not(luc, hz(n - 12), { ...k, dai, to: to * .35, dang: 'sawtooth' }); not(luc, hz(n + 12), { ...k, dai: dai * .6, to: to * .3 }); };
     const trong = luc => not(luc, 150, { ...k, den: 48, dai: .2, to: .4 });
     const vo = luc => [0, .012, .025].forEach(d => xao(luc + d, .09, .2, 1500));
     const hop = (luc, ds, dai) => ds.forEach(n => not(luc, hz(n), { ...k, dai, to: .055, dang: 'triangle' }));
