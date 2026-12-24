@@ -11,7 +11,7 @@ const $ = s => document.querySelector(s);
 const man = $('#man');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KHOA = 'ghep-tu';
-const BAN = 14;   // luôn bằng số trong sw.js
+const BAN = 15;   // luôn bằng số trong sw.js
 const homNay = () => H.ngayChuoi();
 
 /* ---------- Lưu trên máy ---------- */
@@ -21,7 +21,7 @@ try {
   if (luuCu) {
     let doc = null;
     try { doc = H.kiemTraSaoLuu(JSON.parse(luuCu)); } catch { /* dữ liệu hỏng, xử lý bên dưới */ }
-    if (doc) tt = doc;
+    if (doc) { tt = doc; tt.caiDat.tatChuDe = C.doiChuDeCu(tt.caiDat.tatChuDe); }
     else localStorage.setItem(KHOA + '-hong', luuCu);
   }
 } catch { /* trình duyệt chặn lưu, sẽ báo khi lưu */ }
@@ -560,7 +560,10 @@ function dsTimThay() {
   return kq.length ? `<ul class="ds">${kq.slice(0, 60).map(dongTu).join('')}</ul>${kq.length > 60 ? '<p class="ghi">Gõ thêm chữ để thu hẹp kết quả.</p>' : ''}`
     : '<p class="ghi">Không tìm thấy từ này. Bạn có thể tự thêm ở mục “Thêm từ của bạn”.</p>';
 }
+let tdTu = 0;   // trình độ đang mở trong mục Từ vựng, để quay lại từ một chủ đề vẫn đúng chỗ
 function dsChuDe() {
+  const theoCD = new Map();
+  for (const t of tatCa()) theoCD.has(t.chuDe) ? theoCD.get(t.chuDe).push(t) : theoCD.set(t.chuDe, [t]);
   return `<details class="khoi"><summary>Thêm từ của bạn</summary>
     <form id="form-tu">
       <label>Tiếng Anh<input name="en" required maxlength="60" autocapitalize="none" autocomplete="off" lang="en"></label>
@@ -572,10 +575,10 @@ function dsChuDe() {
     <p class="ghi">Nhập nhiều từ từ Excel: cột A là tiếng Anh, cột B là nghĩa, các cột sau (phiên âm, ví dụ, dịch) có thể để trống. Lưu bằng kiểu “CSV UTF-8”.</p>
     <button class="nut phu rong" data-lam="nhap-csv">Chọn file CSV</button>
   </details>
-  <ul class="ds">${chuDeDS().map(c => {
-    const ds = tatCa().filter(t => t.chuDe === c), n = ds.filter(t => tt.tienDo[t.id]).length;
-    return `<li><button data-lam="mo-chu-de" data-x="${esc(c)}"><span><strong>${esc(c)}</strong><br>${tt.caiDat.tatChuDe.includes(c) ? 'Đang tắt' : `Đã học ${n}/${ds.length} từ`}</span></button></li>`;
-  }).join('')}</ul>`;
+  ${C.TRINH_DO.map((ten, i) => { const cs = chuDeDS().filter(c => C.trinhDoCua(c) === i); return `<details class="nhom-cap" ${i === tdTu ? 'open' : ''}><summary>${ten} <small>${cs.length} chủ đề</small></summary><ul class="ds">${cs.map(c => {
+    const ds = theoCD.get(c) ?? [], n = ds.filter(t => tt.tienDo[t.id]).length;
+    return `<li><button data-lam="mo-chu-de" data-x="${esc(c)}"><span><strong>${esc(C.tenChuDe(c))}</strong><br>${tt.caiDat.tatChuDe.includes(c) ? 'Đang tắt' : `Đã học ${n}/${ds.length} từ`}</span></button></li>`;
+  }).join('')}</ul></details>`; }).join('')}`;
 }
 function veTu() {
   if (chuDeMo) {
@@ -672,6 +675,7 @@ async function khoiPhuc(chu) {
   if (!m) return bao('File này không phải bản sao của Ghép Từ.');
   const n = Object.keys(m.tienDo).length;
   if (!await hoi('Khôi phục bản sao?', `Bản sao có ${n} từ đã học. Tiến độ hiện tại trên máy (${Object.keys(tt.tienDo).length} từ) sẽ bị thay thế.`, 'Khôi phục')) return;
+  m.caiDat.tatChuDe = C.doiChuDeCu(m.caiDat.tatChuDe);
   const cu = tt;
   tt = m;
   if (!luu()) { tt = cu; return; }
@@ -792,7 +796,7 @@ const LAM = {
   },
   'choi-lai-sai': () => batDauChoi(phien.ds.filter(t => phien.man.sai.has(t.id)), 'tu-do'),
   'choi-kho': () => batDauChoi(tatCa().filter(t => tt.tienDo[t.id]?.sai > 0).sort((a, b) => tt.tienDo[b.id].sai - tt.tienDo[a.id].sai).slice(0, 20), 'tu-do'),
-  'mo-chu-de': x => { chuDeMo = x; ve(); },
+  'mo-chu-de': x => { chuDeMo = x; tdTu = C.trinhDoCua(x); ve(); },
   'dong-chu-de': () => { chuDeMo = null; ve(); },
   'xoa-tu': async x => {
     const t = timTu(x);

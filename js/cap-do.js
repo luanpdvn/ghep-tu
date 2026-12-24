@@ -46,10 +46,15 @@ export function cauCuaTu(t) {
     giai: `${t.en}${t.ipa ? ` /${t.ipa}/` : ''}: ${t.vi}.${bien ? ` Trong câu, ${t.en} đổi thành ${d} (dạng ${bien}).` : ''}` };
 }
 
-// 20 chủ đề gốc là cơ bản; 18 nhóm mở rộng chia tiếp theo mức thông dụng.
-function trinhDoCua(chuDe) {
-  const n = Number(chuDe.match(/^Mở rộng (\d+)/)?.[1] ?? 0);
-  return !n ? 0 : n <= 4 ? 1 : n <= 10 ? 2 : 3;
+// Chủ đề mở rộng có tên trình độ đứng trước, ví dụ "Sơ cấp: Cảm xúc"; 20 chủ đề gốc là cơ bản.
+export const trinhDoCua = chuDe => Math.max(0, TRINH_DO.indexOf(chuDe.split(': ')[0]));
+export const tenChuDe = chuDe => (trinhDoCua(chuDe) ? chuDe.slice(chuDe.indexOf(': ') + 2) : chuDe);
+// Trước bản 15, từ mở rộng nằm trong các nhóm "Mở rộng 1" đến "Mở rộng 18".
+// Ai đã tắt hết nhóm cũ của một trình độ thì các chủ đề mới của trình độ đó cũng tắt.
+export function doiChuDeCu(tat) {
+  if (!tat.some(c => c.startsWith('Mở rộng '))) return tat;
+  const tatHet = [[1, 4], [5, 10], [11, 18]].map(([a, b]) => Array.from({ length: b - a + 1 }, (_, i) => `Mở rộng ${a + i}`).every(c => tat.includes(c)));
+  return [...tat.filter(c => !c.startsWith('Mở rộng ')), ...CHU_DE.filter(c => tatHet[trinhDoCua(c) - 1])];
 }
 const theoChuDe = new Map(CHU_DE.map(c => [c, []]));
 for (const t of TU_CO_SAN) theoChuDe.get(t.chuDe).push(t);
@@ -67,7 +72,7 @@ export function dsCap(kieu) {
     // Phần lẻ cuối chủ đề nhập vào cấp trước nếu quá ngắn.
     const so = Math.max(1, Math.round(muc.length / MOI_CAP));
     for (let i = 0; i < so; i++) {
-      ds.push({ id: `${chuDe}/${i + 1}`, trinhDo: trinhDoCua(chuDe), nhom: chuDe, muc: muc.slice(i * MOI_CAP, i === so - 1 ? undefined : (i + 1) * MOI_CAP) });
+      ds.push({ id: `${chuDe}/${i + 1}`, trinhDo: trinhDoCua(chuDe), nhom: tenChuDe(chuDe), chuDe, muc: muc.slice(i * MOI_CAP, i === so - 1 ? undefined : (i + 1) * MOI_CAP) });
     }
   }
   ds.sort((a, b) => a.trinhDo - b.trinhDo);      // sắp xếp ổn định nên giữ thứ tự trong trình độ
@@ -77,7 +82,7 @@ export function dsCap(kieu) {
 export const timCap = (kieu, id) => dsCap(kieu).find(c => c.id === id);
 
 /* ---------- Đường học ---------- */
-// Mỗi chặng gồm 50 từ chia thành nhóm 10 từ. Mỗi nhóm học lần lượt theo THU_TU, cùng một bộ từ;
+// Mỗi chặng gồm khoảng 50 từ cùng chủ đề, chia thành nhóm 10 từ. Mỗi nhóm học lần lượt theo THU_TU, cùng một bộ từ;
 // nhóm chưa có câu ví dụ thì chỉ có ghép từ và điền từ.
 // Các bài ngữ pháp rải đều trong từng trình độ. Bài trên đường học chính là các cấp ở trên nên dùng chung sao.
 const THU_TU = ['ghep', 'dien', 'ghep-cau', 'dien-cau'];
@@ -85,17 +90,15 @@ const TU_MOI_CHANG = 5;      // số bài ghép từ mỗi chặng
 let changNho = null;
 export function dsChang() {
   if (changNho) return changNho;
-  const ds = [], theoNhom = Map.groupBy ? Map.groupBy(dsCap('ghep'), c => c.nhom) : dsCap('ghep').reduce((m, c) => m.set(c.nhom, [...(m.get(c.nhom) ?? []), c]), new Map());
-  let tu = 0;
+  const ds = [], theoNhom = dsCap('ghep').reduce((m, c) => m.set(c.chuDe, [...(m.get(c.chuDe) ?? []), c]), new Map());
   for (const caps of theoNhom.values()) {
-    for (let i = 0; i < caps.length; i += TU_MOI_CHANG) {
-      const phan = caps.slice(i, i + TU_MOI_CHANG), so = phan.reduce((s, c) => s + c.muc.length, 0);
-      const goc = caps.length <= TU_MOI_CHANG;
+    const so = Math.max(1, Math.round(caps.length / TU_MOI_CHANG));   // chia đều để không có chặng quá ngắn
+    for (let i = 0; i < so; i++) {
+      const phan = caps.slice(Math.round(i * caps.length / so), Math.round((i + 1) * caps.length / so));
       ds.push({
-        ten: goc ? phan[0].nhom : `Từ thông dụng ${tu + 1}–${tu + so}`, trinhDo: phan[0].trinhDo,
+        ten: so === 1 ? phan[0].nhom : `${phan[0].nhom}, phần ${i + 1}`, trinhDo: phan[0].trinhDo,
         bai: phan.flatMap((c, k) => THU_TU.map(kieu => ({ kieu, cap: timCap(kieu, c.id), nhom: k + 1 })).filter(b => b.cap)),
       });
-      tu += so;
     }
   }
   TRINH_DO.forEach((_, t) => {
