@@ -11,11 +11,14 @@ if (coGiong) {
   speechSynthesis.addEventListener?.('voiceschanged', timGiong);
 }
 let dangDoc = [];   // giữ lại để máy không dọn mất câu còn đang chờ đọc
-export const ngungDoc = () => { if (coGiong) speechSynthesis.cancel(); };
+let hen;
+export const ngungDoc = () => { clearTimeout(hen); if (coGiong) speechSynthesis.cancel(); };
+// Chờ tiếng báo sai kêu xong rồi mới đọc
+export const docSau = (f, ms) => { ngungDoc(); hen = setTimeout(f, ms); };
 // tungTu: mỗi từ là một lượt đọc riêng nên giữa hai từ có quãng nghỉ.
 export function doc(chu, tocDo = 1, tungTu = false) {
   if (!coGiong) return;
-  speechSynthesis.cancel();
+  ngungDoc();
   dangDoc = (tungTu ? tachTu(chu) : [chu]).map(c => {
     const u = new SpeechSynthesisUtterance(c);
     u.lang = 'en-US';
@@ -27,12 +30,13 @@ export function doc(chu, tocDo = 1, tungTu = false) {
 }
 
 /* ---------- Tiếng trong trò chơi, tự tạo nên không cần file nhạc ---------- */
-let ctx, ra, vang;
+let ctx, ra, vang, dich;   // dich: nơi các nốt đang được nối vào
 function moLoa() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     ra = ctx.createDynamicsCompressor();
     ra.connect(ctx.destination);
+    dich = ra;
     // Tiếng vọng nhẹ cho đỡ khô
     vang = ctx.createGain(); vang.gain.value = .22;
     const tre = ctx.createDelay(.5), lap = ctx.createGain();
@@ -52,7 +56,7 @@ function not(t, tan, { dai = .3, to = .2, dang = 'sine', den = tan, vong = true 
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(to, t + .006);
   g.gain.exponentialRampToValueAtTime(.0008, t + dai);
-  o.connect(g); g.connect(ra);
+  o.connect(g); g.connect(dich);
   if (vong) g.connect(vang);
   o.start(t); o.stop(t + dai + .02);
 }
@@ -68,7 +72,7 @@ function xao(t, dai, to, tan) {
   s.buffer = b; l.type = 'bandpass'; l.frequency.value = tan; l.Q.value = .8;
   g.gain.setValueAtTime(to, t);
   g.gain.exponentialRampToValueAtTime(.0008, t + dai);
-  s.connect(l).connect(g).connect(ra);
+  s.connect(l).connect(g).connect(dich);
   s.start(t);
 }
 const anToan = f => (...a) => { try { f(moLoa(), ...a); } catch { /* máy không cho phát tiếng thì bỏ qua */ } };
@@ -86,33 +90,69 @@ export const keuDung = anToan((t, chuoi = 1) => {
   if (chuoi % 5 === 0) [0, 4, 7, 12, 16, 19].forEach((k, i) => not(t + .2 + i * .045, hz(n + 12 + k), { dai: .25, to: .08, dang: 'triangle' }));
 });
 
-// Sai thì vui tai chứ không gắt: ba kiểu thay nhau để không bị nhàm.
-let kieuSai = -1;
-export const keuSai = anToan(t => {
-  kieuSai = (kieuSai + 1 + Math.floor(Math.random() * 2)) % 3;
-  if (kieuSai === 0) {                             // lò xo "boing"
-    not(t, 330, { den: 110, dai: .16, to: .22, dang: 'triangle', vong: false });
-    not(t + .13, 130, { den: 260, dai: .12, to: .16, dang: 'triangle', vong: false });
-    not(t + .24, 230, { den: 95, dai: .2, to: .12, dang: 'triangle', vong: false });
-  } else if (kieuSai === 1) {                      // kèn "ua uà"
-    not(t, hz(58), { den: hz(57), dai: .17, to: .13, dang: 'sawtooth', vong: false });
-    not(t + .17, hz(55), { den: hz(51), dai: .34, to: .13, dang: 'sawtooth', vong: false });
-  } else {                                         // hai tiếng gõ trầm "tộc tộc"
-    go(t, 50, .28); go(t + .11, 45, .28);
+// Sai: còi báo trầm kiểu game show, "è" ngắn rồi "èèè" dài. Hai sóng lệch nhau một chút tạo tiếng rè.
+function coi(t, dai) {
+  const g = ctx.createGain(), l = ctx.createBiquadFilter();
+  l.type = 'lowpass'; l.frequency.value = 1700;       // bớt chói
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(.085, t + .012);
+  g.gain.setValueAtTime(.085, t + dai - .05);
+  g.gain.linearRampToValueAtTime(0, t + dai);
+  for (const [tan, dang] of [[139, 'sawtooth'], [147, 'sawtooth'], [70, 'square']]) {
+    const o = ctx.createOscillator();
+    o.type = dang; o.frequency.value = tan;
+    o.connect(l); o.start(t); o.stop(t + dai + .02);
   }
-});
+  l.connect(g).connect(ra);
+}
+export const keuSai = anToan(t => { coi(t, .17); coi(t + .24, .5); });
 
-// Qua màn: trống dồn, kèn mừng, chuông lấp lánh và vỗ tay. Đúng hết thì thêm một nhịp nữa.
-export const keuQuaMan = anToan((t, dungHet = false) => {
-  const hop = (luc, ds, dai) => ds.forEach(n => { not(luc, hz(n), { dai, to: .1, dang: 'triangle' }); not(luc, hz(n) * 1.004, { dai, to: .035, dang: 'sawtooth' }); });
-  const trong = luc => { not(luc, 150, { den: 48, dai: .2, to: .4, vong: false }); xao(luc, .08, .15, 1800); };
-  [0, .12, .24].forEach(d => { trong(t + d); hop(t + d, [60, 64, 67], .13); });
-  trong(t + .4); hop(t + .4, [65, 69, 72], .3);
-  trong(t + .66); hop(t + .66, [67, 72, 76, 79], .95);
-  let cuoi = t + .7;
-  if (dungHet) { trong(t + 1.15); trong(t + 1.3); hop(t + 1.3, [72, 76, 79, 84], 1.3); cuoi = t + 1.35; }
-  [84, 88, 91, 96, 91, 96, 100, 103].forEach((n, i) => not(cuoi + i * .07, hz(n), { dai: .35, to: .05 }));
-  for (let i = 0; i < (dungHet ? 70 : 40); i++) {  // vỗ tay
-    xao(cuoi + Math.random() * (dungHet ? 1.7 : 1.1), .03 + Math.random() * .03, .05 + Math.random() * .06, 1100 + Math.random() * 1300);
-  }
+// Nhạc chúc mừng khi qua màn, tự soạn. Mỗi ô nhịp 4 phách: giai điệu "nốt:số phách", hợp âm, nốt trầm.
+const PHACH = 60 / 138;
+const O_NHIP = {
+  C: ['67:.5 72:.5 76:1 76:.5 74:.5 76:1', [60, 64, 67], 48],
+  F: ['81:1 81:.5 79:.5 77:1 81:1', [60, 65, 69], 41],
+  Am: ['76:.5 81:.5 84:1 83:.5 81:.5 76:1', [60, 64, 69], 45],
+  G: ['79:.5 81:.5 83:1 81:.5 83:.5 86:1', [59, 62, 67], 43],
+  het: ['84:.5 84:.5 84:3', [60, 64, 67, 72], 48],
+};
+let nhac = null;
+export function ngungNhac() {
+  if (!nhac) return;
+  nhac.gain.setTargetAtTime(0, ctx.currentTime, .05);   // tắt dần cho khỏi bụp
+  nhac = null;
+}
+// Làm đúng hết thì bản nhạc dài hơn: 4 ô nhịp thay vì 2, rồi tới đoạn kết.
+export const nhacChucMung = anToan((t, dungHet = false) => {
+  ngungNhac();
+  nhac = dich = ctx.createGain();
+  nhac.connect(ra); nhac.connect(vang);
+  try {
+    const k = { vong: false };
+    const ken = (luc, n, dai, to = .15) => { not(luc, hz(n), { ...k, dai, to, dang: 'triangle' }); not(luc, hz(n) * 1.004, { ...k, dai, to: to * .3, dang: 'sawtooth' }); not(luc, hz(n + 12), { ...k, dai: dai * .6, to: to * .3 }); };
+    const trong = luc => not(luc, 150, { ...k, den: 48, dai: .2, to: .4 });
+    const vo = luc => [0, .012, .025].forEach(d => xao(luc + d, .09, .2, 1500));
+    const hop = (luc, ds, dai) => ds.forEach(n => not(luc, hz(n), { ...k, dai, to: .055, dang: 'triangle' }));
+    for (const o of dungHet ? ['C', 'F', 'Am', 'G', 'het'] : ['C', 'G', 'het']) {
+      const [giai, ds, tram] = O_NHIP[o], het = o === 'het';
+      let luc = t;
+      for (const x of giai.split(' ')) {
+        const [n, dai] = x.split(':').map(Number);
+        ken(luc, n, Math.max(dai * PHACH * 1.15, .3));
+        if (het) { ken(luc, n - 8, dai * PHACH, .08); trong(luc); vo(luc); hop(luc, ds, dai * PHACH); not(luc, hz(tram), { ...k, dai: dai * PHACH, to: .2, dang: 'triangle' }); }
+        luc += dai * PHACH;
+      }
+      if (!het) for (let i = 0; i < 4; i++) {
+        const p = t + i * PHACH;
+        i % 2 ? vo(p) : trong(p);
+        not(p, hz(i % 2 ? tram + 7 : tram), { ...k, dai: .32, to: .2, dang: 'triangle' });
+        hop(p + PHACH / 2, ds, .2); xao(p + PHACH / 2, .03, .1, 7000);
+      }
+      t = het ? t + PHACH : luc;
+    }
+    [84, 88, 91, 96, 91, 96, 100, 103].forEach((n, i) => not(t + i * .07, hz(n), { ...k, dai: .35, to: .05 }));
+    for (let i = 0; i < (dungHet ? 80 : 45); i++) {  // vỗ tay
+      xao(t + Math.random() * 1.6, .03 + Math.random() * .03, .05 + Math.random() * .06, 1100 + Math.random() * 1300);
+    }
+  } finally { dich = ra; }
 });

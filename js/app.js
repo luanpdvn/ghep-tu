@@ -4,14 +4,14 @@ import * as C from './cap-do.js';
 import { CONG_THUC, NHOM_CONG_THUC, timCongThuc } from './ngu-phap.js';
 import { BAI_DONG_TU, TEN_CONG_THUC, moBaiDongTu } from './dong-tu.js';
 import { THI, TRON, CAP_LUYEN, taoBaiLuyen, maSao } from './luyen-thi.js';
-import { doc as docGiong, ngungDoc, keuCham, keuDung, keuSai, keuQuaMan, coGiong } from './am-thanh.js';
+import { doc as docGiong, ngungDoc, docSau, keuCham, keuDung, keuSai, nhacChucMung, ngungNhac, coGiong } from './am-thanh.js';
 import { banPhao } from './phao-giay.js';
 
 const $ = s => document.querySelector(s);
 const man = $('#man');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KHOA = 'ghep-tu';
-const BAN = 12;   // luôn bằng số trong sw.js
+const BAN = 13;   // luôn bằng số trong sw.js
 const homNay = () => H.ngayChuoi();
 
 /* ---------- Lưu trên máy ---------- */
@@ -131,7 +131,8 @@ function ve(giuCuon = false) {
   if (!giuCuon) window.scrollTo(0, 0);
 }
 function den(t) {
-  ngungDoc(); trang = t; ve(); if (t === 'nha') toiBaiNay(); }
+  ngungDoc(); ngungNhac(); $('#phao')?.remove();
+  trang = t; ve(); if (t === 'nha') toiBaiNay(); }
 
 /* ---------- Đường học ---------- */
 const LECH = [0, 42, 68, 42, 0, -42, -68, -42];     // độ lệch ngang của từng nút, tạo đường ngoằn ngoèo
@@ -412,8 +413,8 @@ function hetMan() {
     C.ghiSao(tt, phien.kieu ?? 'ghep', phien.cap.id, phien.sao);
     luu();
   }
-  if (tt.caiDat.tiengDong) keuQuaMan(dungHet);
   den('ket-qua');
+  if (tt.caiDat.tiengDong) nhacChucMung(dungHet);
   banPhao(dungHet);
 }
 
@@ -495,7 +496,7 @@ function chamXong(dung) {
   ve();
   veChuoi();
   $('[data-lam="cau-tiep"]').focus({ preventScroll: true });
-  if (tt.caiDat.docTu) ngheCau();
+  if (tt.caiDat.docTu) dung || !tt.caiDat.tiengDong ? ngheCau() : docSau(ngheCau, 800);
 }
 const doc = chu => docGiong(chu, ...H.TOC_DO[tt.caiDat.tocDo].slice(1));
 // Chữ chỉ có một từ thì không cần nút đọc từng từ.
@@ -722,7 +723,7 @@ const LAM = {
   cup: () => {
     const c = changNay(), con = c.bai.length - C.daQuaChang(tt, c);
     if (con) return bao(`Qua ${con} bài nữa để nhận cúp của chặng này.`);
-    if (tt.caiDat.tiengDong) keuQuaMan(true);
+    if (tt.caiDat.tiengDong) nhacChucMung(true);
     banPhao(true);
     bao(`Bạn đã hoàn thành chặng ${c.i + 1}!`);
   },
