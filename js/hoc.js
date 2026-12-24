@@ -4,7 +4,10 @@ export const BAC_THUOC = 4;                 // từ bậc này trở lên coi l�
 
 export const GIO_NHAC = [6, 7, 12, 18, 19, 20, 21, 22];   // mỗi giờ có một file trong thư mục nhac/
 
-export const TOC_DO = { cham: ['Chậm', 0.55], vua: ['Vừa', 0.75], thuong: ['Bình thường', 1] };
+// Tên nút, tốc độ, có đọc rời từng từ không
+export const TOC_DO = { tung: ['Từng từ', 0.8, true], cham: ['Chậm', 0.55], thuong: ['Bình thường', 1] };
+// Bỏ dấu câu ở hai đầu mỗi từ, giữ dấu nháy trong don't và dấu nối.
+export const tachTu = chu => chu.split(/\s+/).map(c => c.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')).filter(Boolean);
 export const MAC_DINH = {
   tuMoi: 10,          // số từ mới mỗi ngày
   kieuCap: 'co-dinh', // hoặc 'ngau-nhien'

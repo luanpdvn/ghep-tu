@@ -4,14 +4,14 @@ import * as C from './cap-do.js';
 import { CONG_THUC, NHOM_CONG_THUC, timCongThuc } from './ngu-phap.js';
 import { BAI_DONG_TU, TEN_CONG_THUC, moBaiDongTu } from './dong-tu.js';
 import { THI, TRON, CAP_LUYEN, taoBaiLuyen, maSao } from './luyen-thi.js';
-import { doc as docGiong, keuCham, keuDung, keuSai, keuQuaMan, coGiong } from './am-thanh.js';
+import { doc as docGiong, ngungDoc, keuCham, keuDung, keuSai, keuQuaMan, coGiong } from './am-thanh.js';
 import { banPhao } from './phao-giay.js';
 
 const $ = s => document.querySelector(s);
 const man = $('#man');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KHOA = 'ghep-tu';
-const BAN = 11;   // luôn bằng số trong sw.js
+const BAN = 12;   // luôn bằng số trong sw.js
 const homNay = () => H.ngayChuoi();
 
 /* ---------- Lưu trên máy ---------- */
@@ -130,7 +130,8 @@ function ve(giuCuon = false) {
   man.innerHTML = { nha: veDuong, chang: veDsChang, 'cong-thuc': veCongThuc, 'dong-tu': veDongTu, luyen: veLuyen, ngay: veNha, the: veThe, choi: veChoi, cap: veCap, lam: veLam, 'ket-qua': veKetQua, tu: veTu, 'tien-do': veTienDo, 'cai-dat': veCaiDat }[trang]();
   if (!giuCuon) window.scrollTo(0, 0);
 }
-function den(t) { trang = t; ve(); if (t === 'nha') toiBaiNay(); }
+function den(t) {
+  ngungDoc(); trang = t; ve(); if (t === 'nha') toiBaiNay(); }
 
 /* ---------- Đường học ---------- */
 const LECH = [0, 42, 68, 42, 0, -42, -68, -42];     // độ lệch ngang của từng nút, tạo đường ngoằn ngoèo
@@ -304,7 +305,7 @@ function veThe() {
       <strong lang="en">${esc(t.en)}</strong>${t.ipa ? `<span>/${esc(t.ipa)}/</span>` : ''}${coGiong ? BT.loa : ''}</button>
     <div class="manh-doc duoi"><strong>${esc(t.vi)}</strong>
       ${t.vd ? `<p lang="en">${esc(t.vd)}</p><p class="dich">${esc(t.dich)}</p>` : ''}</div>
-    ${hangTocDo()}${coGiong && t.vd ? `<div class="hang-chon giua"><button data-lam="doc-vd" data-x="${esc(t.id)}">Đọc câu ví dụ</button></div>` : ''}
+    ${hangTocDo(t.en)}${coGiong && t.vd ? `<div class="hang-chon giua"><button data-lam="doc-vd" data-x="${esc(t.id)}">Đọc câu ví dụ</button></div>` : ''}
   </div>
   <div class="hai-nut"><button class="nut phu" data-lam="the-truoc" ${i ? '' : 'disabled'}>Trước</button>
     <button class="nut" data-lam="the-sau">${i === ds.length - 1 ? 'Vào ghép từ' : 'Tiếp'}</button></div>`;
@@ -481,7 +482,7 @@ function veGiai(q, dung) {
   const noi = kieu === 'dien' && !q.goc
     ? `<p><strong lang="en">${esc(q.en)}</strong>${q.ipa ? ` /${esc(q.ipa)}/` : ''}</p><p>${esc(q.vi)}</p>${q.vd ? `<p lang="en">${esc(q.vd)}</p><p class="dich">${esc(q.dich)}</p>` : ''}`
     : `${kieu === 'dien-cau' && !q.doc ? '' : `<p lang="en"><strong>${esc(q.cau)}</strong></p>${dung && kieu === 'ghep-cau' ? '' : `<p class="dich">${esc(q.dich)}</p>`}`}<p>${esc(q.giai)}</p>${nham ? `<p>Bạn đã chọn ${esc(nham.en)}, nghĩa là “${esc(nham.vi)}”.</p>` : ''}${q.np ? `<p>Mẫu câu: <strong>${esc(q.np.ten)}</strong>${q.np.congThuc ? `<br><span class="ct">${esc(q.np.congThuc)}</span>` : ''}</p>` : ''}${!dung && cap.chung && !cap.luyen ? `<p class="dich">${esc(cap.chung)}</p>` : ''}${ct ? `<button class="xem-ct" data-lam="xem-ct" data-x="${esc(ct)}">Xem đầy đủ công thức</button>` : ''}`;
-  return `<div class="day giai" role="status"><div class="giai-dau"><h2 class="${dung ? 'tot' : 'chua'}">${dung ? 'Đúng rồi!' : 'Chưa đúng, câu này sẽ hỏi lại'}</h2>${nghe}</div>${hangTocDo()}${noi}
+  return `<div class="day giai" role="status"><div class="giai-dau"><h2 class="${dung ? 'tot' : 'chua'}">${dung ? 'Đúng rồi!' : 'Chưa đúng, câu này sẽ hỏi lại'}</h2>${nghe}</div>${hangTocDo(chuDoc())}${noi}
     <button class="nut rong" data-lam="cau-tiep">${m.hetMan ? 'Xem kết quả' : 'Tiếp'}</button></div>`;
 }
 function chamXong(dung) {
@@ -496,9 +497,11 @@ function chamXong(dung) {
   $('[data-lam="cau-tiep"]').focus({ preventScroll: true });
   if (tt.caiDat.docTu) ngheCau();
 }
-const doc = chu => docGiong(chu, H.TOC_DO[tt.caiDat.tocDo][1]);
-const hangTocDo = () => (coGiong ? `<div class="hang-chon toc-do" role="group" aria-label="Tốc độ đọc">${Object.entries(H.TOC_DO).map(([k, [ten]]) => `<button data-lam="toc-do" data-x="${k}" aria-pressed="${k === tt.caiDat.tocDo}">${ten}</button>`).join('')}</div>` : '');
-const ngheCau = () => doc(phien.man.muc.doc ?? (phien.kieu === 'dien' && !(phien.man.muc.goc && phien.man.kq) ? phien.man.muc.en : phien.man.muc.cau));
+const doc = chu => docGiong(chu, ...H.TOC_DO[tt.caiDat.tocDo].slice(1));
+// Chữ chỉ có một từ thì không cần nút đọc từng từ.
+const hangTocDo = chu => (coGiong ? `<div class="hang-chon toc-do" role="group" aria-label="Tốc độ đọc">${Object.entries(H.TOC_DO).filter(([k]) => k !== 'tung' || H.tachTu(chu).length > 1).map(([k, [ten]]) => `<button data-lam="toc-do" data-x="${k}" aria-pressed="${k === tt.caiDat.tocDo}">${ten}</button>`).join('')}</div>` : '');
+const ngheCau = () => doc(chuDoc());
+const chuDoc = () => (phien.man.muc.doc ?? (phien.kieu === 'dien' && !(phien.man.muc.goc && phien.man.kq) ? phien.man.muc.en : phien.man.muc.cau));
 function datChu(dung, b) {
   if (dung === null) return;
   if (phien.man.kq) return chamXong(true);
@@ -751,7 +754,7 @@ const LAM = {
   'bo-tu': x => { phien.man.xep.splice(+x, 1); ve(true); },
   'tra-loi': x => { phien.daChon = phien.man.chon[+x]; chamXong(phien.man.cham(phien.daChon)); },
   'kiem-tra': () => chamXong(phien.man.cham()),
-  'cau-tiep': () => { if (phien.man.hetMan) return hetMan(); phien.man.tiep(); ve(); veChuoi(); },
+  'cau-tiep': () => { ngungDoc(); if (phien.man.hetMan) return hetMan(); phien.man.tiep(); ve(); veChuoi(); },
   'nghe-cau': () => ngheCau(),
   'doc-cau': x => doc(x),
   'hoc-moi': batDauHocMoi,

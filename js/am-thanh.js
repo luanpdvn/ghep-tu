@@ -1,4 +1,5 @@
 // Đọc từ bằng giọng có sẵn trong máy và tiếng báo đúng/sai tự tạo, nên không cần mạng.
+import { tachTu } from './hoc.js';
 let giong = null;
 function timGiong() {
   const ds = speechSynthesis.getVoices().filter(v => /^en[-_]US/i.test(v.lang));
@@ -9,14 +10,20 @@ if (coGiong) {
   timGiong();
   speechSynthesis.addEventListener?.('voiceschanged', timGiong);
 }
-export function doc(chu, tocDo = 1) {
+let dangDoc = [];   // giữ lại để máy không dọn mất câu còn đang chờ đọc
+export const ngungDoc = () => { if (coGiong) speechSynthesis.cancel(); };
+// tungTu: mỗi từ là một lượt đọc riêng nên giữa hai từ có quãng nghỉ.
+export function doc(chu, tocDo = 1, tungTu = false) {
   if (!coGiong) return;
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(chu);
-  u.lang = 'en-US';
-  if (giong) u.voice = giong;
-  u.rate = tocDo;
-  speechSynthesis.speak(u);
+  dangDoc = (tungTu ? tachTu(chu) : [chu]).map(c => {
+    const u = new SpeechSynthesisUtterance(c);
+    u.lang = 'en-US';
+    if (giong) u.voice = giong;
+    u.rate = tocDo;
+    return u;
+  });
+  for (const u of dangDoc) speechSynthesis.speak(u);
 }
 
 /* ---------- Tiếng trong trò chơi, tự tạo nên không cần file nhạc ---------- */
