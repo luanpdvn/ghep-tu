@@ -10,7 +10,7 @@ const $ = s => document.querySelector(s);
 const man = $('#man');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KHOA = 'ghep-tu';
-const BAN = 8;   // luôn bằng số trong sw.js
+const BAN = 9;   // luôn bằng số trong sw.js
 const homNay = () => H.ngayChuoi();
 
 /* ---------- Lưu trên máy ---------- */
@@ -441,7 +441,7 @@ function veLam() {
       <div class="dong-chu" lang="en" aria-label="Từ đang điền">${tachO(m.o)}</div>
       ${xong ? '' : `<div class="kho chu-cai">${m.manh.map((p, i) => `<button data-lam="dat-chu" data-x="${i}" lang="en" ${p.dung ? 'disabled' : ''}>${esc(p.c)}</button>`).join('')}</div>
       <div class="hang-chon giua">${coGiong ? '<button data-lam="nghe-cau">Nghe từ</button>' : ''}<button data-lam="goi-y">Gợi ý một chữ</button></div>`}`,
-    'dien-cau': () => `<div class="de"><p>${q.goc ? `Chọn dạng đúng của động từ <strong lang="en">${esc(q.goc)}</strong>` : 'Chọn từ điền vào chỗ trống'}</p><h1 class="cau" lang="en">${esc(q.truoc)}<span class="cho-trong ${xong ? 'da' : ''}">${xong ? esc(q.dapAn) : '<span class="an-chu">chỗ trống</span>'}</span>${esc(q.sau)}</h1><p class="dich">${esc(q.dich)}</p></div>
+    'dien-cau': () => `${q.doc ? `<div class="de"><p>Đuôi s hoặc es của từ này đọc là gì?</p><h1 lang="en">${esc(q.doc)}</h1>${coGiong && !xong ? '<div class="hang-chon"><button data-lam="nghe-cau">Nghe từ</button></div>' : ''}</div>` : `<div class="de"><p>${q.goc ? `Chọn dạng đúng của động từ <strong lang="en">${esc(q.goc)}</strong>` : 'Chọn từ điền vào chỗ trống'}</p><h1 class="cau" lang="en">${esc(q.truoc)}<span class="cho-trong ${xong ? 'da' : ''}">${xong ? esc(q.dapAn) : '<span class="an-chu">chỗ trống</span>'}</span>${esc(q.sau)}</h1><p class="dich">${esc(q.dich)}</p></div>`}
       <div class="kho lua-chon">${m.chon.map((c, i) => `<button data-lam="tra-loi" data-x="${i}" lang="en" class="${!xong ? '' : c === q.dapAn ? 'dung' : c === phien.daChon ? 'sai' : ''}" ${xong ? 'disabled' : ''}>${esc(c)}</button>`).join('')}</div>`,
     'ghep-cau': () => `<div class="de"><p>Xếp các từ thành câu tiếng Anh</p><h1 class="cau">${esc(q.dich)}</h1></div>
       <div class="xep ${!xong ? '' : m.kq ? 'dung' : 'sai'}" lang="en" aria-label="Câu đang xếp">${m.xep.map((i, k) => `<button data-lam="bo-tu" data-x="${k}" ${xong ? 'disabled' : ''}>${esc(m.manh[i])}</button>`).join('')}</div>
@@ -465,7 +465,7 @@ function veGiai(q, dung) {
   const nghe = coGiong ? `<button class="tron" data-lam="nghe-cau" aria-label="Nghe lại">${BT.loa}</button>` : '';
   const noi = kieu === 'dien' && !q.goc
     ? `<p><strong lang="en">${esc(q.en)}</strong>${q.ipa ? ` /${esc(q.ipa)}/` : ''}</p><p>${esc(q.vi)}</p>${q.vd ? `<p lang="en">${esc(q.vd)}</p><p class="dich">${esc(q.dich)}</p>` : ''}`
-    : `${dung && kieu === 'dien-cau' ? '' : `<p lang="en"><strong>${esc(q.cau)}</strong></p>`}${dung && kieu === 'ghep-cau' ? '' : `<p class="dich">${esc(q.dich)}</p>`}<p>${esc(q.giai)}</p>${nham ? `<p>Bạn đã chọn ${esc(nham.en)}, nghĩa là “${esc(nham.vi)}”.</p>` : ''}${q.np ? `<p>Mẫu câu: <strong>${esc(q.np.ten)}</strong>${q.np.congThuc ? `<br><span class="ct">${esc(q.np.congThuc)}</span>` : ''}</p>` : ''}${!dung && cap.chung ? `<p class="dich">${esc(cap.chung)}</p>` : ''}${ct ? `<button class="xem-ct" data-lam="xem-ct" data-x="${esc(ct)}">Xem đầy đủ công thức</button>` : ''}`;
+    : `${dung && kieu === 'dien-cau' && !q.doc ? '' : `<p lang="en"><strong>${esc(q.cau)}</strong></p>`}${dung && kieu === 'ghep-cau' ? '' : `<p class="dich">${esc(q.dich)}</p>`}<p>${esc(q.giai)}</p>${nham ? `<p>Bạn đã chọn ${esc(nham.en)}, nghĩa là “${esc(nham.vi)}”.</p>` : ''}${q.np ? `<p>Mẫu câu: <strong>${esc(q.np.ten)}</strong>${q.np.congThuc ? `<br><span class="ct">${esc(q.np.congThuc)}</span>` : ''}</p>` : ''}${!dung && cap.chung ? `<p class="dich">${esc(cap.chung)}</p>` : ''}${ct ? `<button class="xem-ct" data-lam="xem-ct" data-x="${esc(ct)}">Xem đầy đủ công thức</button>` : ''}`;
   return `<div class="day giai" role="status"><div class="giai-dau"><h2 class="${dung ? 'tot' : 'chua'}">${dung ? 'Đúng rồi!' : 'Chưa đúng, câu này sẽ hỏi lại'}</h2>${nghe}</div>${noi}
     <button class="nut rong" data-lam="cau-tiep">${m.hetMan ? 'Xem kết quả' : 'Tiếp'}</button></div>`;
 }
@@ -481,7 +481,7 @@ function chamXong(dung) {
   $('[data-lam="cau-tiep"]').focus({ preventScroll: true });
   if (tt.caiDat.docTu) ngheCau();
 }
-const ngheCau = () => doc(phien.kieu === 'dien' && !(phien.man.muc.goc && phien.man.kq) ? phien.man.muc.en : phien.man.muc.cau);
+const ngheCau = () => doc(phien.man.muc.doc ?? (phien.kieu === 'dien' && !(phien.man.muc.goc && phien.man.kq) ? phien.man.muc.en : phien.man.muc.cau));
 function datChu(dung, b) {
   if (dung === null) return;
   if (phien.man.kq) return chamXong(true);

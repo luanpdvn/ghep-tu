@@ -164,7 +164,7 @@ export class LamBai {
       this.manh = tronKhac(this.o.filter(x => x.trong).map(x => x.c), this.rnd).map(c => ({ c, dung: false }));
       this.loi = 0;
     } else if (this.kieu === 'dien-cau') {
-      this.chon = tron([m.dapAn, ...(m.sai ?? saiTheoChuDe(m, this.rnd))], this.rnd);
+      this.chon = m.thuTu ?? tron([m.dapAn, ...(m.sai ?? saiTheoChuDe(m, this.rnd))], this.rnd);
     } else {
       this.manh = tronKhac(tachTu(m.cau), this.rnd);
       this.xep = [];                               // số thứ tự các mảnh đã đặt
