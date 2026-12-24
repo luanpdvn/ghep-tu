@@ -66,6 +66,9 @@ function xao(t, dai, to, tan) {
 }
 const anToan = f => (...a) => { try { f(moLoa(), ...a); } catch { /* máy không cho phát tiếng thì bỏ qua */ } };
 
+// Đặt một chữ hoặc một từ xuống
+export const keuCham = anToan(t => { xao(t, .03, .16, 2400); not(t, hz(76), { dai: .09, to: .07, vong: false }); });
+
 // Đúng liên tiếp thì tiếng leo dần theo thang âm; mỗi 5 lần đúng có thêm chuỗi lấp lánh.
 const THANG = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84];
 export const keuDung = anToan((t, chuoi = 1) => {

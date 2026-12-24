@@ -10,11 +10,14 @@ export const MAC_DINH = {
   thuTu: 'chu-de',    // hoặc 'tron'
   tatChuDe: [],       // chủ đề không học
   nguon: 'tat-ca',    // chơi tự do lấy từ: 'tat-ca' hoặc 'da-hoc'
+  kieu: 'ghep',       // kiểu chơi đang chọn ở trang cấp độ
+  trinhDo: 0,         // 0 cơ bản, 1 sơ cấp, 2 trung cấp, 3 nâng cao
   docTu: true, tiengDong: true,
 };
 
 export const trangThaiMoi = () => ({
   phienBan: 1, caiDat: { ...MAC_DINH }, tienDo: {}, tuRieng: [], homNay: null, lichSu: {},
+  cap: {},            // 'kiểu:cấp' -> số sao cao nhất
 });
 
 export function ngayChuoi(d = new Date()) {
@@ -85,6 +88,11 @@ export function ghiKetQua(tt, id, dung, che, ngay) {
   if (che === 'on') ls.on++;
 }
 
+// Làm xong một từ hoặc một câu ở các kiểu chơi không theo lịch ôn: chỉ tính cho chuỗi ngày học.
+export function ghiLuot(tt, ngay) {
+  (tt.lichSu[ngay] ??= { moi: 0, on: 0, cap: 0 }).cap++;
+}
+
 export function chuoiNgay(tt, ngay) {
   let d = tt.lichSu[ngay]?.cap ? ngay : congNgay(ngay, -1), n = 0;
   while (tt.lichSu[d]?.cap) { n++; d = congNgay(d, -1); }
@@ -113,29 +121,27 @@ export class ManChoi {
     this.xong = 0;
     this.sai = new Set();
     this.lanSai = 0;
-    const n = Math.min(soO, this.tong);
-    this.trai = Array(n).fill(null);
-    this.phai = Array(n).fill(null);
+    this.soO = soO;
+    this.trai = [];
+    this.phai = [];
     this.lapDay();
   }
   get dangHien() { return this.trai.filter(Boolean); }
   get hetMan() { return this.xong === this.tong; }
 
-  // Đưa cặp mới vào các ô trống. Chờ có từ 2 ô trống để cặp mới không lộ ngay đáp án.
+  // Ghép xong hết các cặp đang hiện thì mới bày nhóm tiếp theo.
+  // Các nhóm chia đều nhau (11 cặp thành 4, 4, 3) để nhóm cuối không chỉ còn một cặp.
   lapDay() {
-    const trong = this.trai.filter(t => !t).length;
-    if (!this.hang.length || (trong < 2 && this.dangHien.length)) return [];
+    if (!this.hang.length || this.dangHien.length) return [];
+    const can = Math.ceil(this.hang.length / Math.ceil(this.hang.length / this.soO));
     const them = [];
-    while (them.length < trong) {
-      const co = [...this.dangHien, ...them];
-      const i = this.hang.findIndex(t => !co.some(c => trungNghia(c, t)));
+    while (them.length < can) {
+      const i = this.hang.findIndex(t => !them.some(c => trungNghia(c, t)));
       if (i < 0) break;
       them.push(this.hang.splice(i, 1)[0]);
     }
-    for (const cot of [this.trai, this.phai]) {
-      const o = tron(cot.flatMap((t, i) => (t ? [] : [i])), this.rnd);
-      them.forEach((t, k) => { cot[o[k]] = t; });
-    }
+    this.trai = tron(them, this.rnd);
+    this.phai = tron(them, this.rnd);
     return them;
   }
 
@@ -164,6 +170,8 @@ export function kiemTraSaoLuu(o) {
     thuTu: c.thuTu === 'tron' ? 'tron' : 'chu-de',
     tatChuDe: Array.isArray(c.tatChuDe) ? c.tatChuDe.filter(x => typeof x === 'string') : [],
     nguon: c.nguon === 'da-hoc' ? 'da-hoc' : 'tat-ca',
+    kieu: ['ghep', 'dien', 'dien-cau', 'ghep-cau'].includes(c.kieu) ? c.kieu : d.kieu,
+    trinhDo: so(c.trinhDo, 0, 3, d.trinhDo),
     docTu: c.docTu !== false, tiengDong: c.tiengDong !== false,
   };
   for (const [id, p] of Object.entries(o.tienDo)) {
@@ -172,6 +180,8 @@ export function kiemTraSaoLuu(o) {
   for (const [n, l] of Object.entries(o.lichSu)) {
     if (laNgay(n) && laDT(l)) m.lichSu[n] = { moi: so(l.moi, 0, 1e6, 0), on: so(l.on, 0, 1e6, 0), cap: so(l.cap, 0, 1e6, 0) };
   }
+  // Bản sao lưu cũ chưa có phần cấp độ
+  if (laDT(o.cap)) for (const [k, s] of Object.entries(o.cap)) if (so(s, 1, 3, 0)) m.cap[k] = s;
   m.tuRieng = o.tuRieng.filter(t => laDT(t) && ['id', 'en', 'vi', 'ipa', 'vd', 'dich', 'chuDe'].every(k => typeof t[k] === 'string'));
   if (laDT(o.homNay) && laNgay(o.homNay.ngay) && Array.isArray(o.homNay.tuMoi)) {
     m.homNay = { ngay: o.homNay.ngay, tuMoi: o.homNay.tuMoi.filter(x => typeof x === 'string') };
