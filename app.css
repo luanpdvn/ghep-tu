@@ -289,6 +289,13 @@ a.nut { display: grid; place-items: center; text-decoration: none; }
 .nut-ct svg:first-child { color: var(--nhan); }
 
 /* Luyện chia động từ */
+.chon-thi span { display: block; margin-bottom: 6px; font-weight: 700; }
+.chon-thi select { width: 100%; font-weight: 700; }
+.ds.cap-luyen li > button { justify-content: flex-start; gap: 14px; min-height: 76px; }
+.cap-luyen b { flex: none; width: 48px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--lam); color: #fff; box-shadow: 0 4px 0 var(--lam-dam); }
+.cap-luyen button > span:nth-child(2) { flex: 1; min-width: 0; }
+.nhac { margin-top: 4px; color: var(--nhan); font-weight: 700; }
+.dau-thi dd { font-size: 16px; white-space: normal; text-align: right; color: var(--nhan); }
 .cap-dt { display: inline-block; margin-right: 14px; }
 .cap-dt b, .bang-dt b { color: var(--nhan); }
 .bang-dt { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; font-size: 18px; }
