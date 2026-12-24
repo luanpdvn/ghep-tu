@@ -258,18 +258,22 @@ dialog::backdrop { background: rgb(10 18 40 / .6); }
 .bang i { align-self: stretch; flex: none; width: 60px; display: grid; place-items: center; border-left: 2px solid #CCA000; }
 .duong { list-style: none; padding: 58px 0 10px; display: grid; justify-items: center; gap: 24px; }
 .bai { position: relative; display: grid; justify-items: center; transform: translateX(var(--x)); }
-.bai > button { width: 76px; height: 68px; border-radius: 50%; display: grid; place-items: center; background: var(--vach); color: var(--mo); box-shadow: 0 8px 0 color-mix(in srgb, var(--vach) 78%, #000); }
+.bai > button { position: relative; z-index: 1; width: 76px; height: 68px; border-radius: 50%; display: grid; place-items: center; background: var(--vach); color: var(--mo); box-shadow: 0 8px 0 color-mix(in srgb, var(--vach) 78%, #000); }
 .bai > button svg { width: 34px; height: 34px; stroke-width: 2.4; }
 .bai > button:active { transform: translateY(6px); box-shadow: 0 2px 0 var(--d); }
 .bai.qua > button, .bai.nay > button { background: linear-gradient(135deg, transparent 32%, #ffffff2e 32% 46%, transparent 46% 54%, #ffffff2e 54% 60%, transparent 60%) var(--m); color: #fff; box-shadow: 0 8px 0 var(--d); }
-.bai.nay::before { content: ""; position: absolute; box-sizing: border-box; inset: -16px auto auto 50%; width: 108px; height: 108px; margin-left: -54px; border: 7px solid var(--vach); border-radius: 50%; }
+.bai.nay::before { content: ""; pointer-events: none; position: absolute; box-sizing: border-box; inset: -16px auto auto 50%; width: 108px; height: 108px; margin-left: -54px; border: 7px solid var(--vach); border-radius: 50%; }
 .bai.nay { margin: 48px 0 16px; }
 .bai.nay:first-child { margin-top: 24px; }
-.bai em { position: absolute; bottom: calc(100% + 16px); z-index: 2; padding: 8px 16px; border-radius: 12px; background: var(--nen); border: 2px solid var(--vach); color: var(--lam-dam); font-style: normal; font-weight: 800; white-space: nowrap; animation: nhun 1.6s ease-in-out infinite; }
+.bai em { cursor: pointer; position: absolute; bottom: calc(100% + 16px); z-index: 2; padding: 8px 16px; border-radius: 12px; background: var(--nen); border: 2px solid var(--vach); color: var(--lam-dam); font-style: normal; font-weight: 800; white-space: nowrap; animation: nhun 1.6s ease-in-out infinite; }
 .bai em::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 12px; height: 12px; margin-left: -6px; background: inherit; border: solid var(--vach); border-width: 0 2px 2px 0; transform: rotate(45deg); }
 @media (prefers-color-scheme: dark) { .bai em { color: var(--muc); } }
 @keyframes nhun { 50% { transform: translateY(-6px); } }
 .bai > .sao { margin-top: 12px; }
+.ten-bai { margin-top: 14px; font-size: 14px; font-weight: 700; line-height: 1.2; color: var(--mo); }
+.sao + .ten-bai { margin-top: 2px; }
+.bai.nay .ten-bai { margin-top: 24px; }
+a.nut { display: grid; place-items: center; text-decoration: none; }
 .bai > .sao svg { width: 18px; height: 18px; }
 .cup.qua > button { background: var(--nang); color: #7A4B00; box-shadow: 0 8px 0 #C98F00; }
 .ban-duong { position: absolute; top: -26px; width: 104px; pointer-events: none; }
