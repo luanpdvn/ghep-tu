@@ -8,6 +8,7 @@ const $ = s => document.querySelector(s);
 const man = $('#man');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KHOA = 'ghep-tu';
+const BAN = 4;   // luôn bằng số trong sw.js
 const homNay = () => H.ngayChuoi();
 
 /* ---------- Lưu trên máy ---------- */
@@ -57,6 +58,35 @@ function hoi(tieuDe, noiDung, nut) {
   return new Promise(r => d.addEventListener('close', () => r(d.returnValue === 'co'), { once: true }));
 }
 
+/* ---------- Cập nhật app ---------- */
+let banMoi = null, dangKy = null, dangXem = false;
+function coBanMoi(sw) {
+  banMoi = sw;
+  if (dangXem) return doiBan();               // người dùng vừa chạm nút cập nhật
+  if (trang === 'nha' || trang === 'cai-dat') ve(true);
+}
+function doiBan() {
+  dangXem = false;
+  bao('Đang chuyển sang bản mới…');
+  banMoi.postMessage('dung-ban-moi');         // xong thì app tự nạp lại
+}
+async function capNhat() {
+  if (banMoi) return doiBan();
+  if (!dangKy) return location.reload();
+  if (dangXem) return;
+  dangXem = true;
+  bao('Đang kiểm tra bản mới…');
+  try { await dangKy.update(); }
+  catch { dangXem = false; return bao('Không kiểm tra được. Hãy kết nối mạng rồi thử lại.'); }
+  if (banMoi || !dangXem) return;
+  const sw = dangKy.installing;
+  if (!sw) { dangXem = false; return bao(`Bạn đang dùng bản mới nhất (bản ${BAN}).`); }
+  bao('Đang tải bản mới…');
+  sw.addEventListener('statechange', () => {
+    if (sw.state === 'redundant' && dangXem) { dangXem = false; bao('Tải bản mới chưa xong. Hãy thử lại khi mạng ổn định.'); }
+  });
+}
+
 /* ---------- Biểu tượng ---------- */
 const svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 const BT = {
@@ -65,6 +95,7 @@ const BT = {
   cot: svg('<path d="M5 20v-7M12 20V5M19 20V10"/>'),
   chinh: svg('<path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.600"/><circle cx="8" cy="16" r="2.600"/>'),
   loa: svg('<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>'),
+  xoay: svg('<path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4v5h-5"/>'),
   dong: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
   lui: svg('<path d="M14.500 5.500 8 12l6.500 6.500"/>'),
   sao: svg('<path d="m12 4 2.400 5.200 5.600.700-4.100 3.900 1.100 5.600-5-2.800-5 2.800 1.100-5.600L4 9.900l5.600-.700z"/>'),
@@ -100,7 +131,8 @@ function veNha() {
   const cd = tt.caiDat;
   const conTu = tatCa().some(t => !tt.tienDo[t.id] && !cd.tatChuDe.includes(t.chuDe));
   return `
-  <header class="dau"><h1>Hôm nay</h1><p>${chuoi ? `${chuoi} ngày học liên tiếp` : 'Học màn đầu tiên để bắt đầu chuỗi ngày'}</p></header>
+  <header class="dau co-nut"><div><h1>Hôm nay</h1><p>${chuoi ? `${chuoi} ngày học liên tiếp` : 'Học màn đầu tiên để bắt đầu chuỗi ngày'}</p></div>
+    <button class="nut-cap-nhat ${banMoi ? 'co' : ''}" data-lam="cap-nhat">${BT.xoay}${banMoi ? 'Có bản mới' : 'Cập nhật'}</button></header>
   <ol class="tuan" aria-label="Bảy ngày gần đây">${tuan.map(n =>
     `<li class="${tt.lichSu[n]?.cap ? 'co' : ''} ${n === ngay ? 'nay' : ''}" aria-label="${thu(n)}: ${tt.lichSu[n]?.cap ? 'đã học' : 'chưa học'}"><i>${tt.lichSu[n]?.cap ? BT.xong : ''}</i>${thu(n)}</li>`).join('')}</ol>
   <div class="cap-lon">
@@ -466,6 +498,10 @@ function veCaiDat() {
     <p>Tiến độ chỉ nằm trong máy này. Xóa app là mất, nên thỉnh thoảng hãy lưu một bản vào Tệp hoặc iCloud.</p>
     <button class="nut rong" data-lam="sao-luu">Lưu bản sao</button>
     <button class="nut phu rong" data-lam="khoi-phuc">Khôi phục từ bản sao</button>
+  </section>
+  <section class="khoi"><h2>Phiên bản</h2>
+    <p>Bạn đang dùng bản ${BAN}.${banMoi ? ' Đã có bản mới hơn.' : ''} Cập nhật không làm mất tiến độ học.</p>
+    <button class="nut ${banMoi ? '' : 'phu'} rong" data-lam="cap-nhat">${banMoi ? 'Cập nhật ngay' : 'Kiểm tra bản mới'}</button>
   </section>`;
 }
 
@@ -586,7 +622,7 @@ const LAM = {
   'nhap-csv': () => chonFile(nhapCSV),
   'sao-luu': saoLuu,
   'khoi-phuc': () => chonFile(khoiPhuc),
-  'ban-moi': () => banMoi?.postMessage('dung-ban-moi'),
+  'cap-nhat': capNhat,
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-lam]');
@@ -625,21 +661,22 @@ document.addEventListener('change', e => {
 let ngayVe = homNay();
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
+  dangKy?.update().catch(() => {});            // app trên iPhone thường chỉ mở lại từ nền
   if (ngayVe !== homNay()) { ngayVe = homNay(); if (trang === 'nha' || trang === 'tien-do') ve(); }
 });
 navigator.storage?.persist?.().catch(() => {});
 ve();
 luu();
 
-let banMoi = null;
 if ('serviceWorker' in navigator) {
   const daCo = !!navigator.serviceWorker.controller;
   let nap = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (daCo && !nap) { nap = true; location.reload(); } });
   navigator.serviceWorker.register('./sw.js').then(r => {
+    dangKy = r;
     const xem = sw => {
       if (!sw) return;
-      const xong = () => { if (sw.state === 'installed' && navigator.serviceWorker.controller) { banMoi = sw; bao('Có bản mới của app.', { chu: 'Cập nhật', lam: 'ban-moi' }); } };
+      const xong = () => { if (sw.state === 'installed' && navigator.serviceWorker.controller) coBanMoi(sw); };
       sw.addEventListener('statechange', xong);
       xong();
     };
