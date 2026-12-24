@@ -52,6 +52,10 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .manh:focus-visible { outline: 0; box-shadow: inset 0 0 0 4px var(--nang); }
 
 /* Trang hôm nay */
+.co-nut { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.nut-cap-nhat { flex: none; min-height: 44px; padding: 6px 14px 6px 10px; display: flex; align-items: center; gap: 6px; border-radius: 22px; background: var(--giay); font-weight: 600; font-size: 15px; }
+.nut-cap-nhat svg { width: 20px; height: 20px; }
+.nut-cap-nhat.co { background: var(--nang); color: #14213D; }
 .tuan { list-style: none; padding: 0; display: flex; justify-content: space-between; margin-bottom: 22px; font-size: 14px; color: var(--mo); }
 .tuan li { display: grid; justify-items: center; gap: 4px; }
 .tuan i { width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--vach); display: grid; place-items: center; }

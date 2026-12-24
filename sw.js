@@ -1,6 +1,6 @@
 // Lưu toàn bộ app vào máy để chạy không cần mạng.
-// Mỗi lần sửa app và đưa lên lại, tăng số phiên bản này để iPhone nhận bản mới.
-const BAN = 'ghep-tu-3';
+// Mỗi lần sửa app và đưa lên lại, tăng số phiên bản này và số BAN trong js/app.js để iPhone nhận bản mới.
+const BAN = 'ghep-tu-4';
 const FILE = [
   './index.html', './app.css', './manifest.webmanifest',
   './js/app.js', './js/hoc.js', './js/tu-vung.js', './js/cap-do.js', './js/am-thanh.js', './js/phao-giay.js',
@@ -11,7 +11,10 @@ const FILE = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(BAN).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' })))));
+  e.waitUntil(caches.open(BAN).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' }))))
+    // Bản 1 đến 3 chưa có nút cập nhật nên cho chuyển thẳng sang bản mới.
+    .then(() => caches.keys())
+    .then(ds => { if (ds.some(k => /^ghep-tu-[123]$/.test(k))) return self.skipWaiting(); }));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
