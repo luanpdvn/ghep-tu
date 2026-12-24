@@ -2,6 +2,7 @@
 // Không đụng tới giao diện để kiểm thử được.
 import { TU_CO_SAN, CHU_DE } from './tu-vung.js';
 import { tron, trungNghia } from './hoc.js';
+import { giaiCau } from './ngu-phap.js';
 import boCau from '../du-lieu/cau.js';
 
 export const TRINH_DO = ['Cơ bản', 'Sơ cấp', 'Trung cấp', 'Nâng cao'];
@@ -31,12 +32,18 @@ export function docBoCau(vanBan) {
 }
 export const BAI = docBoCau(boCau);
 
-// Câu ví dụ của một từ: khoét đúng từ đó ra làm chỗ trống. Từ bị biến đổi trong câu thì không có chỗ trống.
+// Câu ví dụ của một từ: khoét từ đó ra làm chỗ trống, kể cả khi từ đã thêm s, es hoặc ed.
+const BAT_QUY_TAC = { get: 'got' };
 export function cauCuaTu(t) {
-  const viTri = ` ${t.vd.toLowerCase()} `.search(new RegExp(`[^a-z'-]${t.en.toLowerCase().replace(/[^a-z ]/g, '\\$&')}[^a-z'-]`));
-  const muc = { id: t.vd, cau: t.vd, dich: t.dich, giai: `${t.en}${t.ipa ? ` /${t.ipa}/` : ''}: ${t.vi}.`, tu: t };
-  if (viTri < 0) return muc;
-  return { ...muc, truoc: t.vd.slice(0, viTri), dapAn: t.vd.slice(viTri, viTri + t.en.length), sau: t.vd.slice(viTri + t.en.length) };
+  const goc = t.en.toLowerCase().replace(/[^a-z ]/g, '\\$&');
+  const tim = dang => ` ${t.vd} `.match(new RegExp(`(?<![a-z'-])(?:${dang})(?![a-z'-])`, 'i'));
+  const m = tim(goc) ?? tim(`${goc}(?:s|es|ed|d)|${BAT_QUY_TAC[t.en] ?? goc}`);
+  const dapAn = m[0], vt = m.index - 1, truoc = t.vd.slice(0, vt), sau = t.vd.slice(vt + dapAn.length), d = dapAn.toLowerCase();
+  const bien = d === t.en.toLowerCase() ? ''
+    : d.endsWith('ed') || BAT_QUY_TAC[t.en] ? (/\b(are|is) (not )?$/.test(truoc) ? 'cột 3' : 'quá khứ')
+      : /\b(she|he|everyone) $/i.test(truoc) && !/s$/.test(t.en) && /^(teach|earn|make|lead)$/.test(t.en) ? 'đi với he, she, it' : 'số nhiều';
+  return { id: t.vd, cau: t.vd, dich: t.dich, tu: t, truoc, dapAn, sau, np: giaiCau(t.vd),
+    giai: `${t.en}${t.ipa ? ` /${t.ipa}/` : ''}: ${t.vi}.${bien ? ` Trong câu, ${t.en} đổi thành ${d} (dạng ${bien}).` : ''}` };
 }
 
 // 20 chủ đề gốc là cơ bản; 18 nhóm mở rộng chia tiếp theo mức thông dụng.
@@ -54,11 +61,9 @@ export function dsCap(kieu) {
   const cauHoi = kieu === 'dien-cau' || kieu === 'ghep-cau', ds = [];
   if (cauHoi) for (const b of BAI) ds.push({ id: `bai/${b.ten}`, trinhDo: b.trinhDo, nhom: 'Bài học về câu', ten: b.ten, chung: b.chung, muc: b.muc });
   for (const [chuDe, tu] of theoChuDe) {
-    let muc = tu;
-    if (cauHoi) {
-      muc = tu.filter(t => t.vd).map(cauCuaTu).filter(c => (kieu === 'dien-cau' ? c.dapAn : c.cau.includes(' ')));
-      if (!muc.length) continue;
-    }
+    // Cấp câu số n dùng đúng 10 từ của cấp ghép từ số n.
+    if (cauHoi && !tu[0].vd) continue;
+    const muc = cauHoi ? tu.map(cauCuaTu) : tu;
     // Phần lẻ cuối chủ đề nhập vào cấp trước nếu quá ngắn.
     const so = Math.max(1, Math.round(muc.length / MOI_CAP));
     for (let i = 0; i < so; i++) {
@@ -72,9 +77,10 @@ export function dsCap(kieu) {
 export const timCap = (kieu, id) => dsCap(kieu).find(c => c.id === id);
 
 /* ---------- Đường học ---------- */
-// Mỗi chặng gồm 50 từ: cứ một bài ghép từ mới lại đến một bài luyện chính các từ đó.
+// Mỗi chặng gồm 50 từ chia thành nhóm 10 từ. Mỗi nhóm học lần lượt theo THU_TU, cùng một bộ từ;
+// nhóm chưa có câu ví dụ thì chỉ có ghép từ và điền từ.
 // Các bài ngữ pháp rải đều trong từng trình độ. Bài trên đường học chính là các cấp ở trên nên dùng chung sao.
-const LUYEN = ['dien', 'dien-cau', 'ghep-cau', 'dien', 'ghep-cau'];
+const THU_TU = ['ghep', 'dien', 'ghep-cau', 'dien-cau'];
 const TU_MOI_CHANG = 5;      // số bài ghép từ mỗi chặng
 let changNho = null;
 export function dsChang() {
@@ -87,10 +93,7 @@ export function dsChang() {
       const goc = caps.length <= TU_MOI_CHANG;
       ds.push({
         ten: goc ? phan[0].nhom : `Từ thông dụng ${tu + 1}–${tu + so}`, trinhDo: phan[0].trinhDo,
-        bai: phan.flatMap((c, k) => {
-          const kieu = timCap(LUYEN[k], c.id) ? LUYEN[k] : 'dien';
-          return [{ kieu: 'ghep', cap: c }, { kieu, cap: timCap(kieu, c.id) }];
-        }),
+        bai: phan.flatMap((c, k) => THU_TU.map(kieu => ({ kieu, cap: timCap(kieu, c.id), nhom: k + 1 })).filter(b => b.cap)),
       });
       tu += so;
     }
@@ -143,7 +146,7 @@ function saiTheoChuDe(muc, rnd) {
 export class LamBai {
   constructor(kieu, dsMuc, rnd = Math.random) {
     this.kieu = kieu; this.rnd = rnd;
-    this.hang = kieu === 'dien' ? tron(dsMuc, rnd) : [...dsMuc];
+    this.hang = kieu === 'dien' || dsMuc[0].tu ? tron(dsMuc, rnd) : [...dsMuc];   // bài ngữ pháp giữ thứ tự soạn
     this.tong = dsMuc.length;
     this.xong = 0;
     this.sai = new Set();

@@ -1,6 +1,7 @@
 import { TU_CO_SAN, CHU_DE, CHU_DE_RIENG, taoTuRieng, docCSV } from './tu-vung.js';
 import * as H from './hoc.js';
 import * as C from './cap-do.js';
+import { CONG_THUC, NHOM_CONG_THUC, timCongThuc } from './ngu-phap.js';
 import { doc, keuCham, keuDung, keuSai, keuQuaMan, coGiong } from './am-thanh.js';
 import { banPhao } from './phao-giay.js';
 
@@ -8,7 +9,7 @@ const $ = s => document.querySelector(s);
 const man = $('#man');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KHOA = 'ghep-tu';
-const BAN = 6;   // luôn bằng số trong sw.js
+const BAN = 7;   // luôn bằng số trong sw.js
 const homNay = () => H.ngayChuoi();
 
 /* ---------- Lưu trên máy ---------- */
@@ -106,6 +107,7 @@ const BT = {
   'dien-cau': svg('<path d="M3 20h18M15 4l4 4-8 8H7v-4z"/>'),
   'ghep-cau': svg('<rect x="3" y="5" width="8" height="6" rx="1.500"/><rect x="13.500" y="5" width="7.500" height="6" rx="1.500"/><rect x="3" y="13.500" width="12" height="6" rx="1.500"/>'),
   dong: svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+  toi: svg('<path d="M9.500 5.500 16 12l-6.500 6.500"/>'),
   lui: svg('<path d="M14.500 5.500 8 12l6.500 6.500"/>'),
   sao: svg('<path d="m12 4 2.400 5.200 5.600.700-4.100 3.900 1.100 5.600-5-2.800-5 2.800 1.100-5.600L4 9.900l5.600-.700z"/>'),
   xong: svg('<path d="m5 12.500 4.500 4.500L19 7.500"/>'),
@@ -117,13 +119,13 @@ let trang = 'nha', chuDeMo = null, tim = '', phien = null;
 
 function ve(giuCuon = false) {
   if ($('#hoi').open) $('#hoi').close();
-  const anTab = ['the', 'choi', 'lam', 'ket-qua', 'cap', 'chang'].includes(trang);
+  const anTab = ['the', 'choi', 'lam', 'ket-qua', 'cap', 'chang', 'cong-thuc'].includes(trang);
   document.body.classList.toggle('toan-man', anTab);
   $('#tab').hidden = anTab;
   $('#tab').innerHTML = TAB.map(([id, ten, bt]) =>
     `<button data-lam="tab" data-x="${id}" ${trang === id ? 'aria-current="page"' : ''}>${BT[bt]}<span>${ten}</span>${id === 'ngay' && H.tuCanOn(tt, tatCa(), homNay()).length ? '<i class="cham-do" role="img" aria-label="có từ cần ôn"></i>' : ''}</button>`).join('');
   man.className = 'trang-' + trang;
-  man.innerHTML = { nha: veDuong, chang: veDsChang, ngay: veNha, the: veThe, choi: veChoi, cap: veCap, lam: veLam, 'ket-qua': veKetQua, tu: veTu, 'tien-do': veTienDo, 'cai-dat': veCaiDat }[trang]();
+  man.innerHTML = { nha: veDuong, chang: veDsChang, 'cong-thuc': veCongThuc, ngay: veNha, the: veThe, choi: veChoi, cap: veCap, lam: veLam, 'ket-qua': veKetQua, tu: veTu, 'tien-do': veTienDo, 'cai-dat': veCaiDat }[trang]();
   if (!giuCuon) window.scrollTo(0, 0);
 }
 function den(t) { trang = t; ve(); if (t === 'nha') toiBaiNay(); }
@@ -150,11 +152,12 @@ function veDuong() {
   return `
   <div class="dau-duong">${so('lua', chuoi, 'ngày học liên tiếp', chuoi ? 'lua co' : 'lua')}${so('sao', sao, 'sao', 'vang')}${so('sach', hoc, 'từ đã học', 'xanh')}
     <button class="nut-cap-nhat ${banMoi ? 'co' : ''}" data-lam="cap-nhat">${BT.xoay}${banMoi ? 'Có bản mới' : 'Cập nhật'}</button></div>
+  <button class="nut-ct" data-lam="cong-thuc">${BT.sach}<span>Công thức các thì và mẫu câu</span>${BT.toi}</button>
   <div class="mau">
   <button class="bang" data-lam="ds-chang"><span><small>${C.TRINH_DO[c.trinhDo]}, chặng ${c.i + 1}</small><strong>${esc(c.ten)}</strong></span><i aria-label="Chọn chặng khác" role="img">${BT.ds}</i></button>
   <ol class="duong">${c.bai.map((b, k) => {
-    const s = C.saoBai(tt, b);
-    return `<li class="bai ${s ? 'qua' : ''} ${k === nay ? 'nay' : ''}" ${lech(k)}>${k === nay ? `<em data-lam="mo-bai" data-x="${k}" aria-hidden="true">${qua ? 'Tiếp tục' : 'Bắt đầu'}</em>` : ''}
+    const s = C.saoBai(tt, b), dau = b.nhom && b.kieu === 'ghep', tu = c.bai.filter(x => x.kieu === 'ghep' && x.nhom < b.nhom).reduce((n, x) => n + x.cap.muc.length, 0);
+    return `${dau ? `<li class="moc"><span>Nhóm ${b.nhom}: từ ${tu + 1}–${tu + b.cap.muc.length}</span></li>` : b.cap.ten && b.kieu === 'dien-cau' ? '<li class="moc"><span>Ngữ pháp</span></li>' : ''}<li class="bai ${s ? 'qua' : ''} ${k === nay ? 'nay' : ''}" ${lech(k)}>${k === nay ? `<em data-lam="mo-bai" data-x="${k}" aria-hidden="true">${qua ? 'Tiếp tục' : 'Bắt đầu'}</em>` : ''}
       <button data-lam="mo-bai" data-x="${k}" aria-label="Bài ${k + 1}, ${esc(tenBai(b))}${s ? `, ${s} sao` : ', chưa học'}">${b.cap.ten ? BT.sach : BT[b.kieu]}</button>${s ? veSao(s) : ''}<span class="ten-bai" aria-hidden="true">${b.cap.ten ? 'Ngữ pháp' : C.KIEU[b.kieu].ten}</span>
       ${k % 8 === 2 ? `<div class="ban-duong trai">${NHAN_VAT}</div>` : k % 8 === 6 ? `<div class="ban-duong phai">${NHAN_VAT}</div>` : ''}</li>`;
   }).join('')}
@@ -165,9 +168,10 @@ function veDuong() {
 }
 function moBai(k) {
   const b = changNay().bai[k], s = C.saoBai(tt, b), d = $('#hoi'), cau = b.kieu.includes('cau');
-  const moTa = b.cap.ten ? b.cap.chung : `${C.KIEU[b.kieu].ta}. Bài này có ${b.cap.muc.length} ${cau ? 'câu' : 'từ'}.`;
+  const moTa = b.cap.ten ? b.cap.chung : `${C.KIEU[b.kieu].ta}. Bài này có ${b.cap.muc.length} ${cau ? 'câu dùng các từ vừa học trong nhóm' : 'từ'}.`;
   d.innerHTML = `<div class="the-bai"><h2>${esc(tenBai(b))}</h2>${s ? veSao(s) : ''}<p>${esc(moTa)}</p>
     <button class="nut rong" data-lam="vao-chang" data-x="${k}">${s ? 'Chơi lại' : 'Bắt đầu'}</button>
+    ${b.cap.ten ? `<button class="nut phu rong" data-lam="xem-ct" data-x="${esc(b.cap.ten)}">Xem công thức</button>` : ''}
     ${b.kieu === 'ghep' ? `<button class="nut phu rong" data-lam="xem-the" data-x="${k}">Xem thẻ từ trước</button>` : ''}
     <button class="nut chu rong" data-lam="dong-hoi">Để sau</button></div>`;
   d.showModal();
@@ -192,6 +196,23 @@ function veDsChang() {
       return `<button class="o-chang mau ${c === nay ? 'nay' : ''}" data-lam="toi-chang" data-x="${c.i}"><b>${q === c.bai.length ? BT.xong : c.i + 1}</b><span><strong>${esc(c.ten)}</strong><span class="tien"><i style="width:${q / c.bai.length * 100}%"></i></span></span><small>${q}/${c.bai.length}</small></button>`;
     }).join('')}</details>`;
   }).join('')}`;
+}
+
+/* ---------- Công thức ngữ pháp ---------- */
+const DAU_GHI = { '*': 'Cần nhớ', '?': 'Dấu hiệu', '!': 'Hay nhầm' };
+const veMotCongThuc = c => `<dl class="cong-thuc">${c.dong.map(d => `<div><dt>${esc(d.nhan)}</dt><dd class="ct">${esc(d.congThuc)}</dd><dd><button data-lam="doc-cau" data-x="${esc(d.vd)}" aria-label="Nghe câu ví dụ"><strong lang="en">${esc(d.vd)}</strong>${coGiong ? BT.loa : ''}</button></dd><dd class="dich">${esc(d.dich)}</dd></div>`).join('')}</dl>
+  ${c.ghi.map(g => `<p class="ghi-ct ${g.loai === '!' ? 'nham' : ''}"><strong>${DAU_GHI[g.loai]}:</strong> ${esc(g.chu)}</p>`).join('')}`;
+function veCongThuc() {
+  return `<div class="thanh"><button class="tron" data-lam="thoat" aria-label="Quay lại">${BT.lui}</button><h1>Công thức</h1></div>
+  <p class="ghi">Chạm một mục để xem công thức, ví dụ và lỗi hay gặp.</p>
+  ${NHOM_CONG_THUC.map((n, i) => `<details class="nhom-cap" ${i ? '' : 'open'}><summary>${esc(n)} <small>${CONG_THUC.filter(c => c.nhom === n).length} mục</small></summary><ul class="ds">${CONG_THUC.filter(c => c.nhom === n).map(c => `<li><button data-lam="xem-ct" data-x="${esc(c.ten)}"><span><strong>${esc(c.ten)}</strong><br>${esc(c.dong[0].congThuc)}</span>${BT.toi}</button></li>`).join('')}</ul></details>`).join('')}`;
+}
+function xemCongThuc(ten) {
+  const d = $('#hoi'), coBai = trang === 'cong-thuc' && C.timCap('dien-cau', `bai/${ten}`);
+  d.innerHTML = `<div class="hop-ct"><h2 tabindex="-1" autofocus>${esc(ten)}</h2>${veMotCongThuc(timCongThuc(ten))}
+    <div class="chan-ct">${coBai ? `<button class="nut rong" data-lam="luyen-ct" data-x="${esc(ten)}">Luyện 10 câu</button>` : ''}<button class="nut phu rong" data-lam="dong-hoi">Đóng</button></div></div>`;
+  if (!d.open) d.showModal();
+  d.scrollTop = 0;
 }
 
 /* ---------- Trang hằng ngày ---------- */
@@ -404,7 +425,7 @@ function veLam() {
   const dau = `<div class="thanh"><button class="tron" data-lam="thoat-cap" aria-label="Thoát màn chơi">${BT.dong}</button><div id="tien">${thanhTien(m.xong, m.tong)}</div><b id="chuoi" hidden></b></div>`;
   if (phien.gioiThieu) return `${dau}
     <div class="de"><p>${phien.nut ? 'Bài học về câu' : `Cấp ${cap.so}`}</p><h1>${esc(cap.ten)}</h1><p class="giang">${esc(cap.chung)}</p>
-    <p lang="en"><strong>${esc(cap.muc[0].cau)}</strong></p><p class="dich">${esc(cap.muc[0].dich)}</p></div>
+    ${veMotCongThuc(timCongThuc(cap.ten))}</div>
     <div class="day"><button class="nut rong" data-lam="vao-bai">Bắt đầu</button></div>`;
   const q = m.muc, xong = m.kq !== null;
   const than = {
@@ -431,11 +452,12 @@ function tachO(o) {
   return kq + '</span>';
 }
 function veGiai(q, dung) {
-  const { kieu, cap } = phien, m = phien.man;
+  const { kieu, cap } = phien, m = phien.man, ct = cap.ten ?? q.np?.ten;
+  const nham = !dung && kieu === 'dien-cau' && q.tu && TU_CO_SAN.find(t => t.en.toLowerCase() === phien.daChon.toLowerCase());
   const nghe = coGiong ? `<button class="tron" data-lam="nghe-cau" aria-label="Nghe lại">${BT.loa}</button>` : '';
   const noi = kieu === 'dien'
     ? `<p><strong lang="en">${esc(q.en)}</strong>${q.ipa ? ` /${esc(q.ipa)}/` : ''}</p><p>${esc(q.vi)}</p>${q.vd ? `<p lang="en">${esc(q.vd)}</p><p class="dich">${esc(q.dich)}</p>` : ''}`
-    : `${dung && kieu === 'dien-cau' ? '' : `<p lang="en"><strong>${esc(q.cau)}</strong></p>`}<p>${esc(q.giai)}</p>${!dung && cap.chung ? `<p class="dich">${esc(cap.chung)}</p>` : ''}`;
+    : `${dung && kieu === 'dien-cau' ? '' : `<p lang="en"><strong>${esc(q.cau)}</strong></p>`}${dung && kieu === 'ghep-cau' ? '' : `<p class="dich">${esc(q.dich)}</p>`}<p>${esc(q.giai)}</p>${nham ? `<p>Bạn đã chọn ${esc(nham.en)}, nghĩa là “${esc(nham.vi)}”.</p>` : ''}${q.np ? `<p>Mẫu câu: <strong>${esc(q.np.ten)}</strong>${q.np.congThuc ? `<br><span class="ct">${esc(q.np.congThuc)}</span>` : ''}</p>` : ''}${!dung && cap.chung ? `<p class="dich">${esc(cap.chung)}</p>` : ''}${ct ? `<button class="xem-ct" data-lam="xem-ct" data-x="${esc(ct)}">Xem đầy đủ công thức</button>` : ''}`;
   return `<div class="day giai" role="status"><div class="giai-dau"><h2 class="${dung ? 'tot' : 'chua'}">${dung ? 'Đúng rồi!' : 'Chưa đúng, câu này sẽ hỏi lại'}</h2>${nghe}</div>${noi}
     <button class="nut rong" data-lam="cau-tiep">${m.hetMan ? 'Xem kết quả' : 'Tiếp'}</button></div>`;
 }
@@ -642,7 +664,7 @@ function nhapCSV(chu) {
 const LAM = {
   tab: x => { chuDeMo = null; tim = ''; den(x); },
   thoat: () => {
-    if (trang === 'chang') return den('nha');
+    if (trang === 'chang' || trang === 'cong-thuc') return den('nha');
     if (trang === 'cap' || !phien?.cap) return den('ngay');
     den(phien.nut ? 'nha' : 'cap');
   },
@@ -658,6 +680,9 @@ const LAM = {
     if (tt.caiDat.docTu) doc(phien.ds[0].en);
   },
   'toi-nhac': () => { den('cai-dat'); $('#nhac').scrollIntoView({ block: 'center' }); },
+  'cong-thuc': () => den('cong-thuc'),
+  'xem-ct': xemCongThuc,
+  'luyen-ct': x => { const c = C.timCap('dien-cau', `bai/${x}`); Object.assign(tt.caiDat, { kieu: 'dien-cau', trinhDo: c.trinhDo }); luu(); vaoCap('dien-cau', c); },
   'dong-hoi': () => $('#hoi').close(),
   cup: () => {
     const c = changNay(), con = c.bai.length - C.daQuaChang(tt, c);
