@@ -10,7 +10,7 @@ export function themS(goc) {
   if (/[^aeiou]y$/.test(goc)) return goc.slice(0, -1) + 'ies';
   return goc + 's';
 }
-function giaiThich(goc, dung) {
+export function giaiThich(goc, dung) {
   if (goc === dung) return 'Chủ ngữ là I, you, we, they hoặc nhiều người nên giữ nguyên have.';
   if (goc === 'have') return 'Chủ ngữ là một người, một vật nên have đổi thành has.';
   const duoi = goc.match(/(ch|sh|o|s|x|z)$/)?.[1];
