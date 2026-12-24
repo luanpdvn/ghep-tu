@@ -2,6 +2,8 @@
 export const KHOANG_ON = [1, 3, 7, 14, 30]; // số ngày chờ sau mỗi lần nhớ đúng
 export const BAC_THUOC = 4;                 // từ bậc này trở lên coi là đã thuộc
 
+export const GIO_NHAC = [6, 7, 12, 18, 19, 20, 21, 22];   // mỗi giờ có một file trong thư mục nhac/
+
 export const MAC_DINH = {
   tuMoi: 10,          // số từ mới mỗi ngày
   kieuCap: 'co-dinh', // hoặc 'ngau-nhien'
@@ -13,6 +15,7 @@ export const MAC_DINH = {
   kieu: 'ghep',       // kiểu chơi đang chọn ở trang cấp độ
   chang: 0,           // chặng đang mở trên đường học
   trinhDo: 0,         // 0 cơ bản, 1 sơ cấp, 2 trung cấp, 3 nâng cao
+  nhac: 20,           // giờ nhắc học đã chọn
   docTu: true, tiengDong: true,
 };
 
@@ -174,6 +177,7 @@ export function kiemTraSaoLuu(o) {
     kieu: ['ghep', 'dien', 'dien-cau', 'ghep-cau'].includes(c.kieu) ? c.kieu : d.kieu,
     chang: so(c.chang, 0, 9999, d.chang),
     trinhDo: so(c.trinhDo, 0, 3, d.trinhDo),
+    nhac: GIO_NHAC.includes(c.nhac) ? c.nhac : d.nhac,
     docTu: c.docTu !== false, tiengDong: c.tiengDong !== false,
   };
   for (const [id, p] of Object.entries(o.tienDo)) {

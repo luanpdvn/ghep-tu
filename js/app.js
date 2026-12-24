@@ -8,7 +8,7 @@ const $ = s => document.querySelector(s);
 const man = $('#man');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const KHOA = 'ghep-tu';
-const BAN = 5;   // luôn bằng số trong sw.js
+const BAN = 6;   // luôn bằng số trong sw.js
 const homNay = () => H.ngayChuoi();
 
 /* ---------- Lưu trên máy ---------- */
@@ -154,8 +154,8 @@ function veDuong() {
   <button class="bang" data-lam="ds-chang"><span><small>${C.TRINH_DO[c.trinhDo]}, chặng ${c.i + 1}</small><strong>${esc(c.ten)}</strong></span><i aria-label="Chọn chặng khác" role="img">${BT.ds}</i></button>
   <ol class="duong">${c.bai.map((b, k) => {
     const s = C.saoBai(tt, b);
-    return `<li class="bai ${s ? 'qua' : ''} ${k === nay ? 'nay' : ''}" ${lech(k)}>${k === nay ? `<em>${qua ? 'Tiếp tục' : 'Bắt đầu'}</em>` : ''}
-      <button data-lam="mo-bai" data-x="${k}" aria-label="Bài ${k + 1}, ${esc(tenBai(b))}${s ? `, ${s} sao` : ', chưa học'}">${b.cap.ten ? BT.sach : BT[b.kieu]}</button>${s ? veSao(s) : ''}
+    return `<li class="bai ${s ? 'qua' : ''} ${k === nay ? 'nay' : ''}" ${lech(k)}>${k === nay ? `<em data-lam="mo-bai" data-x="${k}" aria-hidden="true">${qua ? 'Tiếp tục' : 'Bắt đầu'}</em>` : ''}
+      <button data-lam="mo-bai" data-x="${k}" aria-label="Bài ${k + 1}, ${esc(tenBai(b))}${s ? `, ${s} sao` : ', chưa học'}">${b.cap.ten ? BT.sach : BT[b.kieu]}</button>${s ? veSao(s) : ''}<span class="ten-bai" aria-hidden="true">${b.cap.ten ? 'Ngữ pháp' : C.KIEU[b.kieu].ten}</span>
       ${k % 8 === 2 ? `<div class="ban-duong trai">${NHAN_VAT}</div>` : k % 8 === 6 ? `<div class="ban-duong phai">${NHAN_VAT}</div>` : ''}</li>`;
   }).join('')}
     <li class="bai cup ${het ? 'qua' : ''}" ${lech(c.bai.length)}><button data-lam="cup" aria-label="Cúp của chặng, ${het ? 'đã nhận' : 'chưa nhận'}">${BT.cup}</button></li></ol>
@@ -220,6 +220,7 @@ function veNha() {
   </div>
   ${!moi && conTu ? `<button class="nut phu rong" data-lam="hoc-them">Học thêm ${cd.tuMoi} từ mới</button>` : ''}
   ${!moi && !conTu ? '<p class="ghi">Không còn từ mới trong các chủ đề đang bật. Mở mục Từ vựng để bật thêm chủ đề hoặc thêm từ của bạn.</p>' : ''}
+  <button class="nut phu rong" data-lam="toi-nhac">Đặt giờ nhắc học</button>
   <section class="khoi">
     <h2>Chơi theo cấp độ</h2>
     <div class="kieu">${Object.entries(C.KIEU).map(([k, v]) => {
@@ -552,12 +553,20 @@ function veTienDo() {
 }
 
 /* ---------- Cài đặt ---------- */
+// iPhone không cho app web tự hẹn giờ thông báo khi đang đóng, nên nhờ app Lịch báo.
+const diaChiNhac = () => (laIOS ? 'webcal://' + location.host : location.origin) + location.pathname.replace(/[^/]*$/, '') + `nhac/${tt.caiDat.nhac}h.ics`;
 function veCaiDat() {
   const c = tt.caiDat;
   const so = (k, ten, min, max) => `<label class="dong-cd"><span>${ten}</span><input type="number" inputmode="numeric" data-so="${k}" min="${min}" max="${max}" value="${c[k]}"></label>`;
   const chonL = (k, ten, ds) => `<label class="dong-cd"><span>${ten}</span><select data-chon="${k}">${ds.map(([v, t]) => `<option value="${v}" ${String(c[k]) === String(v) ? 'selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const bat = (k, ten) => `<label class="dong-cd"><span>${ten}</span><input type="checkbox" role="switch" data-bat="${k}" ${c[k] ? 'checked' : ''}></label>`;
   return `<header class="dau"><h1>Cài đặt</h1></header>
+  <section class="khoi"><h2 id="nhac">Nhắc học mỗi ngày</h2>
+    <p>Lịch của iPhone sẽ báo đúng giờ bạn chọn, kể cả khi app đang đóng.</p>
+    ${chonL('nhac', 'Giờ nhắc', H.GIO_NHAC.map(g => [g, g + ' giờ']))}
+    <a class="nut rong" id="dat-nhac" href="${diaChiNhac()}">Đặt nhắc lúc ${c.nhac} giờ</a>
+    <p class="ghi">Lịch mở ra thì chạm “Đăng ký”. Nếu có mục xóa cảnh báo thì để tắt, nếu không máy sẽ không báo. Muốn đổi giờ hoặc bỏ nhắc: mở app Lịch, chạm “Lịch” ở cạnh dưới, chạm chữ i bên cạnh “Nhắc học Ghép Từ” để xóa, rồi đặt lại.</p>
+  </section>
   <section class="khoi"><h2>Mỗi màn chơi</h2>
     ${chonL('kieuCap', 'Số cặp', [['co-dinh', 'Cố định'], ['ngau-nhien', 'Ngẫu nhiên']])}
     ${c.kieuCap === 'co-dinh' ? so('soCap', 'Số cặp mỗi màn (2–200)', 2, 200) : so('capMin', 'Ít nhất', 2, 200) + so('capMax', 'Nhiều nhất', 2, 200)}
@@ -648,6 +657,7 @@ const LAM = {
     den('the');
     if (tt.caiDat.docTu) doc(phien.ds[0].en);
   },
+  'toi-nhac': () => { den('cai-dat'); $('#nhac').scrollIntoView({ block: 'center' }); },
   'dong-hoi': () => $('#hoi').close(),
   cup: () => {
     const c = changNay(), con = c.bai.length - C.daQuaChang(tt, c);
@@ -753,13 +763,13 @@ document.addEventListener('change', e => {
     const n = Math.round(Number(i.value));
     if (i.value !== '' && Number.isFinite(n)) c[d.so] = Math.min(+i.max, Math.max(+i.min, n));
     i.value = c[d.so];
-  } else if (d.chon) c[d.chon] = d.chon === 'capHien' ? +i.value : i.value;
+  } else if (d.chon) c[d.chon] = ['capHien', 'nhac'].includes(d.chon) ? +i.value : i.value;
   else if (d.bat) c[d.bat] = i.checked;
   else if (d.chuDe) c.tatChuDe = i.checked ? c.tatChuDe.filter(x => x !== d.chuDe) : [...c.tatChuDe, d.chuDe];
   else return;
   if (d.so === 'tuMoi' || d.chon === 'thuTu' || d.chuDe) H.chonLaiHomNay(tt, tatCa(), homNay());
   luu();
-  if (d.chon === 'kieuCap') ve(true);
+  if (['kieuCap', 'nhac'].includes(d.chon)) ve(true);
 });
 
 /* ---------- Khởi động ---------- */
