@@ -7,7 +7,9 @@ export default `
 Khẳng định|I/you/we/they + động từ gốc|I drink coffee every morning.|Sáng nào tôi cũng uống cà phê.
 Khẳng định|he/she/it + động từ thêm s/es|She works in a bank.|Cô ấy làm việc ở ngân hàng.
 * Dùng cho thói quen, việc lặp lại và sự thật luôn đúng.
-* Thêm es khi động từ tận cùng là o, s, x, ch, sh: goes, watches. Phụ âm cộng y thì đổi thành ies: study thành studies. Have đổi thành has.
+* Thêm es khi động từ tận cùng là o, s, x, z, ch, sh: goes, watches, buzzes. Phụ âm cộng y thì đổi thành ies: study thành studies. Have đổi thành has.
+* Everyone, nobody, someone, water, milk đều tính là một nên động từ cũng thêm s: Everyone likes her.
+* Đuôi s đọc là /s/ sau âm p, t, k, f (works); đọc là /ɪz/ sau âm s, z, sh, ch (watches); còn lại đọc là /z/ (plays, goes).
 ? always, usually, often, sometimes, never, every day.
 ! Quên thêm s với he/she/it: nói "he works", không nói "he work".
 # Các thì|Don't, doesn't, do, does
